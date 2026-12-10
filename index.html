@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NagarYatra Transit Console</title>
+<meta name="claude:search" content="A live public transport tracking console for a small Indian city with a login screen, sidebar navigation and ten pages. Operators watch simulated buses move on a city map, read ETAs, alerts, analytics, fleet and GPS device health, and commuters use a public portal to check arrivals and plan trips. Styled like a control-room dashboard. Similar to a bus tracking or fleet operations dashboard (SIH 25013).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.dataset.theme='dark'</script>
+<style>
+/* Layout idea: night-city control room. Icon rail, glass panels, sunrise gradient as the one accent, route colours carry meaning. */
+:root{
+  --bg:#f3f2f9;--panel:#ffffff;--panel2:#f7f6fc;--ink:#15122e;--mute:#6b6a88;--line:#e3e1f0;--brand:#d9480f;--brand-ink:#1a0d04;--soft:#fff0e6;
+  --grad:linear-gradient(135deg,#ff6a3d 0%,#ffb020 100%);
+  --rail:#17142e;--rail-ink:#a9a6cf;
+  --good:#0e9f7e;--warn:#b86e00;--bad:#d6334f;--goodbg:#dcf7ef;--warnbg:#fdf0d2;--badbg:#fde1e6;
+  --map-bg:#eceaf6;--map-road:#ffffff;--map-water:#cde6f6;--map-park:#d6efdc;--map-text:#2a2748;
+  --glass:rgba(255,255,255,.84);--shadow:0 10px 30px rgba(40,30,90,.12);
+  --fd:'Unbounded','Segoe UI',system-ui,sans-serif;--fb:'Manrope','Segoe UI',system-ui,sans-serif;color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#080b17;--panel:#111628;--panel2:#171d35;--ink:#eef0ff;--mute:#8f96bb;--line:rgba(255,255,255,.09);--brand:#ffb020;--brand-ink:#1a0d04;--soft:rgba(255,176,32,.12);
+  --rail:#0b0f1f;--rail-ink:#7f86ad;
+  --good:#35e0c2;--warn:#ffb020;--bad:#ff5d73;--goodbg:rgba(53,224,194,.12);--warnbg:rgba(255,176,32,.13);--badbg:rgba(255,93,115,.14);
+  --map-bg:#0a0f21;--map-road:#141a35;--map-water:#0d2336;--map-park:#0e2a27;--map-text:#c4c9ea;
+  --glass:rgba(13,18,38,.78);--shadow:0 14px 40px rgba(0,0,0,.5);color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:14px;line-height:1.5}
+h1,h2,h3{font-family:var(--fb);margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hidden{display:none!important}
+.mark{width:40px;height:40px;border-radius:13px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 18px rgba(255,106,61,.35);flex:none}
+.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;font-weight:700;color:var(--mute)}
+.field input,.field select,.field textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.btn{padding:10px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);font-weight:700}
+.btn:hover{border-color:var(--brand)}
+.btn.pri{background:var(--grad);color:var(--brand-ink);border-color:transparent;box-shadow:0 6px 18px rgba(255,106,61,.28)}
+.btn.sm{padding:5px 12px;font-size:12px}
+.btn.bad{color:var(--bad)}
+.err{color:var(--bad);font-size:12px;min-height:16px}
+.sample{font-size:11px;color:var(--mute)}
+.homebtn{background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer}
+.mark.homebtn{background:var(--grad);border-radius:13px}
+.mark.homebtn:hover,.hb.homebtn:hover b{filter:brightness(1.15)}
+.railout{margin-top:auto;width:calc(100% - 16px);display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--rail-ink);font-size:10.5px;font-weight:700;padding:8px 2px;border-radius:14px}
+.railout .ic{width:40px;height:34px;border-radius:12px;display:grid;place-items:center}
+.railout svg{width:19px;height:19px}
+.railout:hover{color:#ff8a9a}.railout:hover .ic{background:rgba(255,93,115,.14)}
+@media (max-width:760px){.railout{margin-top:0;margin-left:auto;width:auto;min-width:68px}}
+</style>
+<style>
+/* login */
+#login{height:100%;overflow:auto;position:relative;background:radial-gradient(1000px 600px at 15% 10%,rgba(255,106,61,.16),transparent 60%),radial-gradient(900px 600px at 90% 90%,rgba(56,189,248,.13),transparent 60%),#070a16;color:#eef0ff;color-scheme:dark;
+  --panel:#10152b;--panel2:#161c38;--ink:#eef0ff;--mute:#9aa1c8;--line:rgba(255,255,255,.12);--bad:#ff5d73;--glass:rgba(12,16,34,.74);--brand:#ffb020;--brand-ink:#1a0d04}
+#lgCanvas{position:fixed;inset:0;width:100%;height:100%}
+.lg-wrap{position:relative;min-height:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,450px);gap:48px;align-items:center;padding:36px 56px;max-width:1300px;margin:0 auto}
+.lg-hero{display:flex;flex-direction:column;gap:30px}
+.lg-brand{display:flex;align-items:center;gap:12px;font-family:var(--fd);font-weight:700;font-size:20px}
+.lg-brand .tg{font-family:var(--fb);font-size:11px;letter-spacing:.12em;font-weight:800;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mute)}
+.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:800;margin:0 0 14px}
+.lg-hero h1{font-family:var(--fd);font-weight:700;font-size:clamp(34px,5.2vw,66px);line-height:1.04;letter-spacing:-.02em;margin:0}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:48ch;color:#aab1d6;font-size:16px;margin:18px 0 0}
+.ticket{max-width:430px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);padding:16px 18px;position:relative}
+.ticket::before,.ticket::after{content:"";position:absolute;top:52px;width:16px;height:16px;border-radius:50%;background:#070a16}
+.ticket::before{left:-9px}.ticket::after{right:-9px}
+.tk-top{display:flex;align-items:center;gap:10px;font-weight:700;padding-bottom:22px;border-bottom:2px dashed rgba(255,255,255,.16)}
+.tk-live{margin-left:auto;font-size:10px;letter-spacing:.14em;font-weight:800;color:#35e0c2;display:flex;align-items:center;gap:6px}
+.tk-live i{width:7px;height:7px;border-radius:50%;background:#35e0c2;animation:pulse 1.4s infinite}
+.tk-mid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding-top:14px}
+.tk-mid small{display:block;font-size:10px;letter-spacing:.14em;color:var(--mute);font-weight:800}
+.tk-mid b{font-family:var(--fd);font-size:20px}
+.tk-mid .t{font-size:14px;font-family:var(--fb)}
+.tk-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden}
+.tk-bar i{display:block;height:100%;width:40%;background:var(--grad);transition:width 1s linear}
+.lg-stats{display:flex;gap:10px;flex-wrap:wrap}
+.lg-stats span{font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c4c9ea}
+.lg-card{padding:28px;display:flex;flex-direction:column;gap:14px;border-radius:24px}
+.lg-card h2{font-family:var(--fd);font-size:24px;font-weight:700}
+.lg-card .sub{color:var(--mute);margin:-6px 0 4px}
+.sep{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pass{position:relative;text-align:left;padding:10px 10px 10px 20px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);font-size:12px;color:var(--mute)}
+.pass::before{content:"";position:absolute;left:8px;top:9px;bottom:9px;border-left:2px dashed var(--pc)}
+.pass .pz{display:block;font-size:10px;letter-spacing:.14em;color:var(--pc);font-weight:800}
+.pass b{display:block;color:#eef0ff;font-size:13px}
+.pass:hover{border-color:var(--pc);background:rgba(255,255,255,.07)}
+@media (max-width:900px){.lg-wrap{grid-template-columns:1fr;padding:24px 18px;gap:28px}.ticket{display:none}}
+/* shell */
+#app{height:100%;display:grid;grid-template-columns:88px minmax(0,1fr);grid-template-rows:64px 1fr}
+aside{grid-row:1/3;background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:8px;overflow:auto;border-right:1px solid var(--line)}
+.nav{display:flex;flex-direction:column;gap:1px;width:100%;padding:0 8px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border-radius:14px;color:var(--rail-ink);cursor:pointer;font-size:10.5px;font-weight:700;text-align:center;position:relative}
+.nav a .ic{width:40px;height:34px;border-radius:12px;display:grid;place-items:center}
+.nav a:hover .ic{background:rgba(255,255,255,.07)}
+.nav a.on{color:#fff}
+.nav a.on .ic{background:var(--grad);color:#1a0d04;box-shadow:0 6px 16px rgba(255,106,61,.4)}
+.nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:4px;right:14px;background:#ff5d73;color:#fff;border-radius:10px;font-size:10px;padding:0 6px;font-weight:800}
+header{display:flex;align-items:center;gap:10px;padding:0 20px;background:var(--bg);border-bottom:1px solid var(--line);min-width:0}
+.hb{display:flex;flex-direction:column;line-height:1.15;margin-right:6px}
+.hb b{font-family:var(--fd);font-size:15px}
+.hb span{font-size:11px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:700;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.dot.live{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.sp{flex:1}
+.who{display:flex;align-items:center;gap:10px;line-height:1.2;font-size:12px}
+.who .av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#1a0d04;display:grid;place-items:center;font-weight:800}
+.who b{display:block;font-size:13px}
+.who .wtxt{max-width:160px}.who .wtxt b,.who .wtxt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menuwrap{position:relative}
+.menubtn{width:40px;height:36px;padding:0;display:grid;place-items:center}
+.menu{position:absolute;right:0;top:calc(100% + 10px);min-width:220px;padding:6px;z-index:25;display:flex;flex-direction:column}
+.menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 12px;border:0;background:none;border-radius:10px;font-weight:700;text-align:left}
+.menu button:hover{background:var(--panel2)}
+.menu b{color:var(--brand);font-size:12px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.menu .bad{color:var(--bad)}
+header .ibtn,header .pill{white-space:nowrap}
+@media (max-width:1000px){.who .wtxt{display:none}}
+@media (max-width:520px){#clock{display:none}.hb span{display:none}}
+.ibtn{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700}
+.ibtn.on{border-color:var(--brand);color:var(--brand)}
+.sos{background:var(--bad);color:#fff;border-color:var(--bad)}
+main{overflow:auto;padding:22px 24px;min-width:0;background:radial-gradient(900px 500px at 92% -8%,rgba(255,106,61,.09),transparent 60%),radial-gradient(700px 500px at -8% 108%,rgba(56,189,248,.07),transparent 60%)}
+.page{display:none;flex-direction:column;gap:18px}
+.page.on{display:flex}
+.ph{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.ph h1{font-family:var(--fd);font-size:22px;font-weight:700;letter-spacing:-.01em}
+.ph .sub{color:var(--mute)}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;box-shadow:var(--shadow)}
+.card h2{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-h h2{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,var(--kc),transparent 70%);opacity:.22}
+.kpi .l{font-size:12px;color:var(--mute);font-weight:700}
+.kpi .v{font-family:var(--fd);font-size:26px;font-weight:700;margin:4px 0 2px}
+.kpi .s{font-size:12px;color:var(--mute)}
+.kpi .ks{margin-top:8px;height:34px}
+.grid-ov{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid-ov,.grid3,.grid2{grid-template-columns:1fr}}
+@media (max-width:760px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}aside{grid-row:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}aside .mark{display:none}.nav{flex-direction:row;width:auto;padding:0}.nav a{min-width:68px}header{padding:8px 12px;min-height:56px}.hide-s{display:none}main{padding:14px}}
+.layers{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--grad);color:var(--brand-ink);border-color:transparent}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.mapbox{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--map-bg);aspect-ratio:800/520}
+.mapbox svg{display:block;width:100%;height:100%}
+.mapbox .bus,.mapbox .stop{cursor:pointer}
+.hide-routes .l-routes,.hide-stops .l-stops,.hide-buses .l-buses,.hide-traffic .l-traffic{display:none}
+.ring{display:none}.crowd .ring{display:block}
+.glow{filter:drop-shadow(0 0 5px var(--c))}
+:root[data-theme="light"] .glow{filter:none}
+.flow{stroke-dasharray:2 16;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.halo{transform-box:fill-box;transform-origin:center;animation:ping 2.2s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.6);opacity:0}}
+.jam{animation:pulse 1.6s infinite}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover td{background:var(--panel2)}
+tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:800}
+.st.good{background:var(--goodbg);color:var(--good)}.st.warn{background:var(--warnbg);color:var(--warn)}.st.bad{background:var(--badbg);color:var(--bad)}.st.mute{background:var(--panel2);color:var(--mute)}
+.rt{display:inline-block;min-width:30px;text-align:center;padding:1px 8px;border-radius:7px;color:#0a0d1a;font-weight:800;font-size:12px}
+.meter{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden;min-width:60px;border:1px solid var(--line)}
+.meter i{display:block;height:100%;border-radius:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.sev{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.sev.Critical,.sev.SOS{background:var(--bad)}.sev.Major{background:var(--warn)}.sev.Minor{background:#38bdf8}
+.mut{color:var(--mute)}.small{font-size:12px}
+.tele{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tele div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.tele b{display:block;font-family:var(--fd);font-size:14px}
+.tele span{font-size:11px;color:var(--mute)}
+.board{display:flex;flex-direction:column}
+.arr{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.arr:last-child{border-bottom:0}
+.eta{font-family:var(--fd);font-size:19px;font-weight:700;text-align:right}
+.eta small{font-size:11px;color:var(--mute);font-family:var(--fb);font-weight:600}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-120%);z-index:3}
+.heat{display:grid;gap:3px;font-size:11px}
+.heat div{padding:6px 0;text-align:center;border-radius:6px;font-weight:700}
+.stage{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.stage>div{flex:1;min-width:130px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2)}
+.stage>div.act{border-color:var(--brand);background:var(--soft)}
+.stage b{display:block;font-size:13px}
+.prog{height:9px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--grad);width:0}
+.infra{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:1000px){.infra{grid-template-columns:repeat(2,1fr)}}
+.tl{position:relative;padding-left:26px;display:flex;flex-direction:column}
+.tl .sx{position:relative;padding:9px 0}
+.tl .sx::before{content:"";position:absolute;left:-18px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--rc)}
+.tl .sx:first-child::before{top:50%}.tl .sx:last-child::before{bottom:50%}
+.tl .sx::after{content:"";position:absolute;left:-23px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--panel);border:3px solid var(--rc)}
+.modal-bg{position:fixed;inset:0;background:rgba(4,6,16,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:30}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;max-width:340px;box-shadow:var(--shadow)}
+.big .card,.big table{font-size:16px}
+.star{background:none;border:0;font-size:20px;color:var(--mute);padding:0 4px}
+.star.on{color:#ffb020}
+textarea{resize:vertical;min-height:80px}
+/* live tracking stage */
+.tstage{position:relative;border-radius:24px;overflow:hidden;border:1px solid var(--line);height:clamp(580px,calc(100vh - 150px),880px);box-shadow:var(--shadow);background:var(--map-bg)}
+.tstage .mapbox{position:absolute;inset:0;border:0;border-radius:0;aspect-ratio:auto}
+.ov{position:absolute;z-index:2}
+.ov.tnav{left:14px;top:14px;display:flex;gap:6px;flex-wrap:nowrap;padding:8px;align-items:center;white-space:nowrap}
+.ov.tl2{left:14px;top:70px;padding:8px;max-width:calc(100% - 400px)}
+.ov.tr{right:14px;top:14px;bottom:164px;width:330px;padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ov.bl{left:14px;right:14px;bottom:14px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px}
+.ov.sum{left:14px;top:126px;padding:8px 14px;font-size:12px;font-weight:700;display:flex;gap:14px}
+.bc{min-width:176px;scroll-snap-align:start;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:3px;border-top:3px solid var(--rc)}
+.bc.on{outline:2px solid var(--brand)}
+.bc b{font-family:var(--fd);font-size:13px}
+.ov h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media (max-width:900px){
+ .tstage{height:auto;display:flex;flex-direction:column;gap:10px;overflow:visible;border:0;box-shadow:none;background:none}
+ .tstage .mapbox{position:relative;height:420px;border:1px solid var(--line);border-radius:16px}
+ .ov,.ov.tnav,.ov.tl2,.ov.tr,.ov.bl,.ov.sum{position:static;max-width:none;width:auto}
+}
+.opt{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:8px}
+.opt:hover{border-color:var(--brand)}
+.opt.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+.opt:disabled{opacity:.6;cursor:default}
+.opt .tt{font-family:var(--fd);font-size:19px;font-weight:700}
+.leg{margin:6px 0}
+.chg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--warnbg);font-size:13px}
+.lv{border-radius:16px;padding:16px;background:var(--panel2);border:1px solid var(--line)}
+.lv .hd1{font-family:var(--fd);font-size:16px;line-height:1.4;margin:6px 0 8px}
+.lv.off{background:var(--grad);color:#1a0d04;border-color:transparent;animation:glowp 1.2s infinite}
+.lv.off .small,.lv.off .mut{color:#3a1d05}
+.lv.done{border-color:var(--good)}.lv.bad{border-color:var(--bad)}
+@keyframes glowp{50%{box-shadow:0 0 0 7px rgba(255,176,32,.3)}}
+.stp{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}
+.stp i{width:11px;height:11px;border-radius:50%;border:3px solid var(--rc);flex:none}
+.stp.pass{opacity:.4}.stp.nx{font-weight:800}
+</style>
+</head>
+
+<body>
+
+<div id="login">
+  <canvas id="lgCanvas" aria-hidden="true"></canvas>
+  <div class="lg-wrap">
+    <section class="lg-hero">
+      <div class="lg-brand"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a0d04" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16c0-7 14-3 14-8"/></svg></span>NagarYatra<span class="tg">SIH 25013</span></div>
+      <div>
+        <p class="eyebrow">Real-time public transport for small cities</p>
+        <h1>Every bus.<br><span class="grad">Every minute.</span></h1>
+        <p class="lead">Live positions, honest arrival times and crowding for commuters, with a control room that sees the whole network at once.</p>
+      </div>
+      <div class="ticket" aria-label="Sample live arrival">
+        <div class="tk-top"><span class="rt" style="background:#a3e635">R2</span><span>College to Bypass Chowk</span><span class="tk-live"><i></i>LIVE</span></div>
+        <div class="tk-mid"><div><small>NEXT BUS</small><b id="tkEta">3 min</b></div><div><small>BUS</small><b class="t">NY-104</b></div><div><small>SEATS</small><b class="t">Available</b></div></div>
+        <div class="tk-bar"><i id="tkBar"></i></div>
+      </div>
+      <div class="lg-stats"><span>12 buses</span><span>4 routes</span><span>15 stops</span><span>Updates every 20 s</span></div>
+    </section>
+    <form class="lg-card glass" id="loginForm" autocomplete="off">
+      <h2 data-t="Welcome aboard">Welcome aboard</h2>
+      <p class="sub">Sign in to the control room, or continue as a commuter.</p>
+      <div class="field"><label for="lu">Username</label><input id="lu" required></div>
+      <div class="field"><label for="lp">Password</label><input id="lp" type="password" required></div>
+      <div class="err" id="lerr" role="alert"></div>
+      <button class="btn pri" type="submit" data-t="Sign in">Sign in</button>
+      <button class="btn" type="button" id="guest" data-t="Continue as Commuter">Continue as Commuter</button>
+      <div class="sep">Demo passes · password demo123</div>
+      <div class="demo">
+        <button type="button" class="pass" data-u="admin" style="--pc:#ffb020"><span class="pz">ADMIN</span><b>Transport Administrator</b>Everything</button>
+        <button type="button" class="pass" data-u="dispatch" style="--pc:#38bdf8"><span class="pz">DISPATCH</span><b>Control Room</b>Fleet and alerts</button>
+        <button type="button" class="pass" data-u="driver" style="--pc:#a3e635"><span class="pz">DRIVER</span><b>Bus Driver</b>Route and SOS</button>
+        <button type="button" class="pass" data-u="planner" style="--pc:#c084fc"><span class="pz">PLANNER</span><b>Route Planner</b>Analytics, reports</button>
+      </div>
+      <div class="sample">Buses, drivers and figures are simulated sample data for a fictional city, Sarovar Nagar.</div>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside>
+    <button class="mark homebtn" id="homeMark" title="Back to home" aria-label="NagarYatra home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a0d04" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16c0-7 14-3 14-8"/></svg></button>
+    <nav class="nav" id="nav"></nav>
+    <button class="railout" id="railOut" title="Switch account"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg></span><span data-t="Logout">Logout</span></button>
+  </aside>
+  <header>
+    <button class="hb homebtn" id="homeBrand" title="Back to home"><b>NagarYatra</b><span class="mut hide-s">Sarovar Nagar Transit</span></button>
+    
+    <span class="sp"></span>
+    <span class="pill num" id="clock">--:--:--</span>
+    <button class="ibtn sos" id="sosBtn" hidden>SOS</button>
+    <div class="who"><span class="av" id="whoAv">A</span><div class="wtxt"><b id="whoName"></b><span id="whoRole" class="mut"></span></div></div>
+    <div class="menuwrap">
+      <button class="ibtn menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="menu glass hidden" id="menu" role="menu">
+        <button role="menuitem" id="langBtn"><span data-t="Language">Language</span><b id="langState">हिन्दी</b></button>
+        <button role="menuitem" id="bigBtn"><span>Larger text</span><b id="bigState">Off</b></button>
+        <button role="menuitem" id="themeBtn"><span>Theme</span><b id="themeState">Dark</b></button>
+        <hr>
+        <button role="menuitem" id="signout" class="bad" data-t="Switch account">Switch account</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="page" id="p-overview">
+      <div class="ph"><h1 data-t="Command Overview">Command Overview</h1><span class="sub">Sarovar Nagar, all routes</span></div>
+      <div class="banner" id="roleBanner"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-ov">
+        <div class="card"><div class="card-h"><h2>Live city map</h2><div class="layers" id="lay-ov"></div></div><div class="mapbox" id="map-ov"></div><div class="legend" id="legend-ov"></div></div>
+        <div class="card" id="busPanel"></div>
+      </div>
+      <div class="grid3">
+        <div class="card"><h2>Active alerts <a href="#" class="small" id="goAlerts">Open dispatch</a></h2><div class="list" id="ov-alerts"></div></div>
+        <div class="card"><h2>Next arrivals <select id="ov-stop" class="ibtn"></select></h2><div class="board" id="ov-board"></div></div>
+        <div class="card"><h2>Pipeline state</h2><div id="ov-pipe"></div></div>
+      </div>
+    </section>
+
+        <section class="page" id="p-tracking">
+      <div class="ph"><h1 data-t="Live Tracking">Live Tracking</h1><span class="sub">Tap a bus or a stop on the map</span></div>
+      <div class="tstage">
+        <div class="mapbox" id="map-tr"></div>
+        <div class="ov tnav glass" id="trk-routes"></div>
+        <div class="ov tl2 glass layers" id="lay-tr"></div>
+        <div class="ov sum glass" id="trk-sum"></div>
+        <aside class="ov tr glass">
+          <h3>Stop board <select id="trk-stop" class="ibtn" aria-label="Stop"></select></h3>
+          <div class="board" id="trk-board"></div>
+          <h3>Selected bus</h3>
+          <div id="trk-bus"></div>
+        </aside>
+        <div class="ov bl" id="trk-strip"></div>
+      </div>
+    </section>
+
+        <section class="page" id="p-planner">
+      <div class="ph"><h1 data-t="Journey Planner">Journey Planner</h1><span class="sub">Pick two stops. See the bus to board, where to change and where to get off.</span></div>
+      <div class="card"><div class="filters">
+        <div class="field"><label for="pl-from">From</label><select id="pl-from"></select></div>
+        <button class="btn" id="pl-swap" type="button">Swap</button>
+        <div class="field"><label for="pl-to">To</label><select id="pl-to"></select></div>
+        <div class="field"><label for="pl-pax">Passenger</label><select id="pl-pax"><option value="gen">General</option><option value="stu">Student (50% off)</option><option value="sen">Senior citizen (50% off)</option></select></div>
+        <button class="btn pri" id="pl-go" type="button">Find journey</button></div>
+        <div class="row" id="pl-quick" style="margin-top:12px"></div>
+        <div class="sample" style="margin-top:8px">Sample fare table: ₹10 up to 2 km, then ₹2 for each extra km, up to ₹40. A new ticket is needed on each bus.</div></div>
+      <div class="grid2">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <div class="card"><h2>Journey options</h2><div id="pl-opts"></div></div>
+          <div class="card"><h2>Step by step</h2><div id="pl-steps"></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <div class="card" id="pl-live"></div>
+          <div class="card"><h2>Your route on the map</h2><div class="mapbox" id="map-pl"></div><div class="legend"><span><i style="background:#35e0c2"></i>A: start</span><span><i style="background:#ffb020"></i>X: change</span><span><i style="background:#ff5d73"></i>B: destination</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="p-analytics">
+      <div class="ph"><h1 data-t="Analytics">Analytics</h1><span class="sub">Ridership, delay and crowding</span></div>
+      <div class="card"><div class="filters">
+        <div class="field"><label for="an-route">Route</label><select id="an-route"></select></div>
+        <div class="field"><label for="an-metric">Metric</label><select id="an-metric"><option value="rid">Ridership (passengers per hour)</option><option value="del">Average delay (min)</option><option value="occ">Occupancy (%)</option></select></div>
+        <div class="field"><label for="an-hz">Period</label><select id="an-hz"><option value="1">Today vs last week</option><option value="7">7-day average</option><option value="30">30-day average</option></select></div>
+        <button class="btn" id="an-copy">Copy CSV</button>
+      </div><div class="sample" style="margin-top:8px">Sample data generated for demonstration.</div></div>
+      <div class="grid-ov"><div class="card"><h2 id="an-title">Ridership</h2><div class="chart" id="an-chart"></div></div>
+        <div class="card"><h2>On-time performance</h2><div id="an-otp"></div></div></div>
+      <div class="grid2"><div class="card"><h2>Occupancy by hour</h2><div id="an-heat"></div></div>
+        <div class="card"><h2>Route performance <input id="an-q" class="ibtn" placeholder="Search route" aria-label="Search route"></h2><div class="tw" id="an-table"></div></div></div>
+    </section>
+
+    <section class="page" id="p-fleet">
+      <div class="ph"><h1 data-t="Fleet & Drivers">Fleet &amp; Drivers</h1></div>
+      <div class="card"><div class="filters"><div class="field"><label for="fl-f">Status</label><select id="fl-f"><option>All</option><option>Running</option><option>Delayed</option><option>Breakdown</option></select></div></div></div>
+      <div class="card tw" id="fl-table"></div>
+    </section>
+
+    <section class="page" id="p-routes">
+      <div class="ph"><h1 data-t="Routes & Stops">Routes &amp; Stops</h1></div>
+      <div class="row" id="rt-tabs"></div>
+      <div class="grid2"><div class="card"><h2 id="rt-title">Stops</h2><div class="tl" id="rt-tl"></div></div>
+        <div class="card"><h2>Service quality</h2><div id="rt-info"></div></div></div>
+    </section>
+
+    <section class="page" id="p-alerts">
+      <div class="ph"><h1 data-t="Alerts & Dispatch">Alerts &amp; Dispatch</h1></div>
+      <div class="grid-ov">
+        <div class="card"><h2>Alert registry</h2><div class="tw" id="al-table"></div></div>
+        <form class="card" id="al-form" style="display:flex;flex-direction:column;gap:10px">
+          <h2>Broadcast notice</h2>
+          <div class="field"><label for="al-type">Type</label><select id="al-type"><option>Delay</option><option>Breakdown</option><option>Diversion</option><option>Overcrowding</option><option>Weather</option><option>Festival closure</option></select></div>
+          <div class="field"><label for="al-sev">Severity</label><select id="al-sev"><option>Critical</option><option>Major</option><option selected>Minor</option></select></div>
+          <div class="field"><label for="al-rt">Target route</label><select id="al-rt"></select></div>
+          <div class="field"><label for="al-msg">Message to passengers</label><textarea id="al-msg" required placeholder="Route R2 diverted via Bypass Chowk until 6 pm."></textarea></div>
+          <button class="btn pri" type="submit">Broadcast</button>
+          <button class="btn bad" type="button" id="al-sos">Trigger test SOS</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="page" id="p-ingest">
+      <div class="ph"><h1 data-t="GPS Ingest & Devices">GPS Ingest &amp; Devices</h1></div>
+      <div class="infra" id="in-infra"></div>
+      <div class="grid2">
+        <div class="card"><h2>Start ingestion job</h2><div style="display:flex;flex-direction:column;gap:10px">
+          <div class="field"><label for="in-src">Source</label><select id="in-src"><option>GPS trackers (buses)</option><option>Ticketing machines (ETM)</option><option>Stop display boards</option><option>Timetable CSV upload</option></select></div>
+          <div class="field"><label for="in-fmt">Payload format</label><select id="in-fmt"><option>JSON over MQTT</option><option>CSV</option><option>GTFS-Realtime</option></select></div>
+          <div class="field"><label for="in-file">Optional file</label><input id="in-file" type="file"></div>
+          <button class="btn pri" id="in-go">Start ingestion</button></div></div>
+        <div class="card"><h2>Pipeline monitor</h2><div class="stage" id="in-stage"></div><div class="prog"><i id="in-bar"></i></div><div class="small mut num" id="in-cnt" style="margin-top:6px">Idle</div>
+          <div class="tw" style="margin-top:10px"><table><thead><tr><th>Job</th><th>Source</th><th>Records</th><th>Status</th></tr></thead><tbody id="in-jobs"></tbody></table></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h2>GPS device health</h2><select id="dv-f" class="ibtn"><option>All</option><option>Online</option><option>Weak signal</option><option>No signal</option></select></div><div class="tw" id="dv-table"></div></div>
+    </section>
+
+    <section class="page" id="p-reports">
+      <div class="ph"><h1 data-t="Reports">Reports</h1></div>
+      <div class="card"><div class="filters">
+        <div class="field"><label for="rp-type">Report</label><select id="rp-type"><option>Daily operations summary</option><option>Route performance</option><option>Delay log</option><option>Crowding report</option><option>Alert history</option></select></div>
+        <div class="field"><label for="rp-route">Route</label><select id="rp-route"></select></div>
+        <button class="btn pri" id="rp-go">Generate</button><button class="btn" id="rp-copy">Copy CSV</button></div></div>
+      <div class="card"><h2 id="rp-title">Preview</h2><div class="tw" id="rp-out"><span class="mut">Choose a report and press Generate.</span></div></div>
+    </section>
+
+    <section class="page" id="p-users">
+      <div class="ph"><h1 data-t="Manage Users">Manage Users</h1><span class="sp"></span><button class="btn pri" id="us-add">+ Add user</button></div>
+      <div class="card tw" id="us-table"></div>
+    </section>
+
+    <section class="page" id="p-public">
+      <div class="ph"><h1 data-t="Commuter Portal">Commuter Portal</h1><span class="sub">Sarovar Nagar city buses</span></div>
+      <div class="grid-ov">
+        <div class="card"><div class="card-h"><h2>All routes, live</h2><div class="layers" id="lay-pb"></div></div><div class="mapbox" id="map-pb"></div><div class="legend" id="legend-pb"></div></div>
+        <div class="card"><h2>Your bus stand <select id="pb-stop" class="ibtn" aria-label="Bus stand"></select> <button class="star" id="pb-fav" title="Save stand" aria-label="Save stand">&#9733;</button></h2><div id="pb-favs" class="row" style="margin-bottom:6px"></div><div class="small mut" style="margin-bottom:6px">Choose a stand here, or tap any stand on the map. Buses heading to it are tagged with their ETA.</div><div class="board" id="pb-board"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Plan a journey</h2>
+          <div class="filters"><div class="field"><label for="pb-from">From</label><select id="pb-from"></select></div><div class="field"><label for="pb-to">To</label><select id="pb-to"></select></div><button class="btn pri" id="pb-go">Plan journey</button></div>
+          <div id="pb-res" style="margin-top:12px"><span class="mut">The Journey Planner shows bus numbers, where to change, where to get off, ETAs and fares.</span></div></div>
+        <div class="card"><h2>Service notices</h2><div class="list" id="pb-notices"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modalHost"></div>
+
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- data ---------- */
+const STOPS={
+ CBS:{n:'Central Bus Stand',x:400,y:260},RLY:{n:'Railway Station',x:250,y:300},CIV:{n:'Civil Hospital',x:560,y:180},
+ MKT:{n:'Old Market',x:330,y:170},COL:{n:'Govt College',x:180,y:150},IND:{n:'Industrial Area',x:650,y:380},
+ MDL:{n:'Model Town',x:480,y:400},STD:{n:'Stadium',x:120,y:330},NSG:{n:'Sector 21 Gate',x:700,y:230},
+ CRT:{n:'Court Complex',x:420,y:90},TMP:{n:'Gurudwara Chowk',x:250,y:440},BYP:{n:'Bypass Chowk',x:560,y:470},
+ UNI:{n:'University',x:90,y:220},LKE:{n:'Lake Park',x:610,y:90},CAN:{n:'Canal Bridge',x:340,y:380}};
+const ROUTES=[
+ {id:'R1',name:'Stadium to Sector 21',color:'#38bdf8',stops:['STD','RLY','CBS','CIV','NSG'],buses:3,base:{otp:88,rid:5200}},
+ {id:'R2',name:'College to Bypass',color:'#a3e635',stops:['COL','MKT','CBS','MDL','BYP'],buses:3,base:{otp:81,rid:6100}},
+ {id:'R3',name:'Lake Park to Gurudwara',color:'#c084fc',stops:['LKE','CRT','MKT','RLY','TMP'],buses:3,base:{otp:90,rid:3900}},
+ {id:'R4',name:'University to Industrial',color:'#fb7185',stops:['UNI','RLY','CAN','MDL','IND'],buses:3,base:{otp:84,rid:4400}}];
+const R={};
+ROUTES.forEach(r=>{r.pts=r.stops.map(s=>[STOPS[s].x,STOPS[s].y]);r.cum=[0];for(let i=1;i<r.pts.length;i++)r.cum.push(r.cum[i-1]+Math.hypot(r.pts[i][0]-r.pts[i-1][0],r.pts[i][1]-r.pts[i-1][1]));r.L=r.cum[r.cum.length-1];R[r.id]=r;});
+// congestion zones (distance ranges on a route where buses slow down)
+const ZONES=[{r:'R1',a:2,b:3},{r:'R2',a:2,b:3},{r:'R4',a:1,b:2}];
+function zoneFactor(b){const r=R[b.route];for(const z of ZONES){if(z.r===b.route&&b.d>=r.cum[z.a]&&b.d<=r.cum[z.b])return .55}return 1}
+const DRIVERS=['Harpreet Singh','Gurmeet Kaur','Ravi Sharma','Manoj Yadav','Baljit Singh','Sunil Kumar','Jaspal Singh','Amit Verma','Kuldeep Singh','Rajesh Gill','Parveen Kumar','Deepak Mehra'];
+const BUSES=[];let bn=0;
+ROUTES.forEach((r,ri)=>{for(let k=0;k<r.buses;k++){const d=r.L*(k+.5)/r.buses;BUSES.push({id:'NY-'+(101+bn),plate:'PB 03 '+String.fromCharCode(65+ri)+'K '+(4100+bn*37),route:r.id,d:d,prev:d,dir:k%2?-1:1,kmh:rnd(19,28),dwell:0,occ:rnd(15,80),delay:rnd(-1,6),status:'run',driver:DRIVERS[bn],hist:[],rssi:rnd(-85,-62),batt:rnd(55,98),lat:rnd(90,260),lost:0,ping:0,trips:Math.floor(rnd(4,11))});bn++;}});
+const byId=id=>BUSES.find(b=>b.id===id);
+let ALERTS=[
+ {id:1,sev:'Major',type:'Delay',route:'R2',msg:'Heavy traffic near Central Bus Stand. Expect 8 to 10 minutes delay.',t:'03:42',st:'ISSUED'},
+ {id:2,sev:'Minor',type:'Overcrowding',route:'R1',msg:'Morning rush. Next bus after Railway Station is full.',t:'03:20',st:'ACKNOWLEDGED'},
+ {id:3,sev:'Critical',type:'Breakdown',route:'R4',msg:'Bus NY-110 off road near Canal Bridge. Replacement dispatched.',t:'02:58',st:'ISSUED'},
+ {id:4,sev:'Minor',type:'Weather',route:'All',msg:'Dense fog on bypass. Buses running slower than usual.',t:'02:10',st:'RESOLVED'}];
+let alertSeq=5;
+const USERS=[
+ {name:'Anil Kumar',user:'admin',pass:'demo123',role:'admin',status:'Active',last:'Today 03:55'},
+ {name:'Simran Kaur',user:'dispatch',pass:'demo123',role:'dispatcher',status:'Active',last:'Today 03:48'},
+ {name:'Harpreet Singh',user:'driver',pass:'demo123',role:'driver',status:'Active',last:'Today 05:10'},
+ {name:'Neha Verma',user:'planner',pass:'demo123',role:'planner',status:'Active',last:'Yesterday'},
+ {name:'Ravi Sharma',user:'ravi.s',pass:'demo123',role:'driver',status:'Inactive',last:'3 days ago'}];
+const ROLEN={admin:'Transport Administrator',dispatcher:'Control Room Dispatcher',driver:'Bus Driver',planner:'Route Planner',public:'Commuter'};
+const ROLEMSG={admin:'Administrator view. You can manage fleet, users, GPS devices and broadcast notices.',dispatcher:'Dispatcher view. Watch delays and crowding, reassign drivers and broadcast notices.',driver:'Driver view. Your route, stop ETAs and SOS button are available.',planner:'Planner view. Analytics, route performance and reports.',public:''};
+const NAV=[
+ {id:'overview',l:'Command Overview',i:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',roles:['admin','dispatcher','planner']},
+ {id:'tracking',l:'Live Tracking',i:'<path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',roles:['admin','dispatcher','driver','planner']},
+ {id:'planner',l:'Journey Planner',i:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',roles:['admin','dispatcher','driver','planner','public']},
+ {id:'analytics',l:'Analytics',i:'<path d="M4 20V10M10 20V4M16 20v-7M2 21h20"/>',roles:['admin','dispatcher','planner']},
+ {id:'fleet',l:'Fleet & Drivers',i:'<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16"/><circle cx="8" cy="19.5" r="1.2"/><circle cx="16" cy="19.5" r="1.2"/>',roles:['admin','dispatcher']},
+ {id:'routes',l:'Routes & Stops',i:'<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7c0 7 12 3 12 10"/>',roles:['admin','dispatcher','driver','planner']},
+ {id:'alerts',l:'Alerts & Dispatch',i:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',roles:['admin','dispatcher','driver']},
+ {id:'ingest',l:'GPS Ingest & Devices',i:'<rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',roles:['admin','dispatcher']},
+ {id:'reports',l:'Reports',i:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',roles:['admin','dispatcher','planner']},
+ {id:'users',l:'Manage Users',i:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6"/><path d="M16 5a3 3 0 0 1 0 6M21 20c0-3-2-5-4-5.5"/>',roles:['admin']},
+ {id:'public',l:'Commuter Portal',i:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',roles:['admin','dispatcher','driver','planner','public']}];
+const HI={'Command Overview':'कमांड अवलोकन','Live Tracking':'लाइव ट्रैकिंग','Analytics':'विश्लेषण','Fleet & Drivers':'बेड़ा और चालक','Routes & Stops':'मार्ग और स्टॉप','Alerts & Dispatch':'अलर्ट और प्रेषण','GPS Ingest & Devices':'जीपीएस डेटा और उपकरण','Reports':'रिपोर्ट','Manage Users':'उपयोगकर्ता प्रबंधन','Commuter Portal':'यात्री पोर्टल','OPERATIONS':'संचालन','Sign out':'साइन आउट','Live Stream':'लाइव स्ट्रीम','Sign in':'साइन इन','Continue as Commuter':'यात्री के रूप में जारी रखें','Welcome aboard':'स्वागत है','Switch account':'खाता बदलें','Logout':'लॉग आउट','Journey Planner':'यात्रा योजना','Plan':'योजना','Overview':'अवलोकन','Live':'लाइव','Fleet':'बेड़ा','Routes':'मार्ग','Alerts':'अलर्ट','Devices':'उपकरण','Users':'उपयोगकर्ता','Commuter':'यात्री'};
+let lang='en',role=null,me=null,live=true,page=null,selBus=BUSES[0].id,selStop='CBS',tick=0;
+const T=k=>lang==='hi'&&HI[k]?HI[k]:k;
+function applyLang(){$$('[data-t]').forEach(e=>{const k=e.dataset.t;e.textContent=T(k)});$('#langState').textContent=lang==='hi'?'English':'हिन्दी';buildNav();}
+
+/* ---------- helpers ---------- */
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),3200)}
+function modal(title,body,onSave,label){const h=$('#modalHost');h.innerHTML='<div class="modal-bg"><form class="modal"><h2>'+esc(title)+'</h2>'+body+'<div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="mc">Cancel</button><button class="btn pri" type="submit">'+(label||'Save')+'</button></div></form></div>';$('#mc').onclick=()=>h.innerHTML='';$('.modal',h).onsubmit=e=>{e.preventDefault();if(onSave()!==false)h.innerHTML=''};}
+function copyText(s){try{navigator.clipboard.writeText(s).then(()=>toast('CSV copied to clipboard'),()=>toast('Copy was blocked. Select the table and copy it instead.'))}catch(e){toast('Copy was blocked. Select the table and copy it instead.')}}
+const rtChip=id=>'<span class="rt" style="background:'+R[id].color+'">'+id+'</span>';
+function occInfo(o){return o<40?['good','Seats free']:o<75?['warn','Standing']:['bad','Crowded']}
+function delayInfo(d){return d<=3?['good','On time']:d<=8?['warn','Delayed']:['bad','Late']}
+const occColor=o=>o<40?'var(--good)':o<75?'var(--warn)':'var(--bad)';
+function posAt(r,d){let i=1;while(i<r.cum.length-1&&d>r.cum[i])i++;const a=r.pts[i-1],b=r.pts[i],t=(d-r.cum[i-1])/(r.cum[i]-r.cum[i-1]||1);return[a[0]+(b[0]-a[0])*clamp(t,0,1),a[1]+(b[1]-a[1])*clamp(t,0,1)]}
+function distTo(b,i){const c=R[b.route].cum[i],L=R[b.route].L;return b.dir>0?(c>=b.d?c-b.d:(L-b.d)+(L-c)):(c<=b.d?b.d-c:b.d+c)}
+function etaMin(b,i){if(b.status==='breakdown')return Infinity;return distTo(b,i)*0.0125/Math.max(12,b.kmh*0.9)*60+(b.dwell>0?.3:0)}
+function nextIdx(b){const c=R[b.route].cum;if(b.dir>0){for(let i=0;i<c.length;i++)if(c[i]>b.d+.5)return i;return c.length-1}for(let i=c.length-1;i>=0;i--)if(c[i]<b.d-.5)return i;return 0}
+function arrivals(stop){const out=[];BUSES.forEach(b=>{const i=R[b.route].stops.indexOf(stop);if(i>=0&&b.status!=='breakdown')out.push({b,eta:etaMin(b,i)})});return out.sort((x,y)=>x.eta-y.eta)}
+const fmtEta=m=>m<1?'Due':Math.round(m);
+function boardHTML(stop,n){const a=arrivals(stop).slice(0,n||5);if(!a.length)return '<span class="mut">No buses serve this stop.</span>';return a.map(x=>{const o=occInfo(x.b.occ);const e=fmtEta(x.eta);return '<div class="arr"><div>'+rtChip(x.b.route)+'</div><div><b>'+esc(x.b.id)+'</b> <span class="st '+o[0]+'">'+o[1]+'</span><div class="small mut">towards '+esc(STOPS[R[x.b.route].stops[x.b.dir>0?R[x.b.route].stops.length-1:0]].n)+'</div></div><div class="eta num">'+e+(e==='Due'?'':' <small>min</small>')+'</div></div>'}).join('')}
+function stopOptions(sel,cur){sel.innerHTML=Object.keys(STOPS).map(k=>'<option value="'+k+'"'+(k===cur?' selected':'')+'>'+esc(STOPS[k].n)+'</option>').join('')}
+function spark(a,w,h,c){if(a.length<2)return '';const mx=Math.max(...a,1),mn=Math.min(...a,0);const p=a.map((v,i)=>[i/(a.length-1)*w,h-4-(v-mn)/(mx-mn||1)*(h-8)]);const d=p.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'" preserveAspectRatio="none"><path d="'+d+'L'+w+' '+h+'L0 '+h+'Z" fill="'+c+'" opacity=".15"/><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2"/><circle cx="'+p[p.length-1][0]+'" cy="'+p[p.length-1][1]+'" r="3" fill="'+c+'"/></svg>'}
+function addAlert(a){a.id=alertSeq++;a.t=nowIST().slice(0,5);a.st='ISSUED';ALERTS.unshift(a);badge();return a}
+function badge(){const n=ALERTS.filter(a=>a.st!=='RESOLVED').length;const e=$('#nav-badge');if(e)e.textContent=n}
+function nowIST(){return new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'})}
+
+/* ---------- map ---------- */
+const MAPS=[];
+function posAt(r,d,dir){let i=1;while(i<r.cum.length-1&&d>r.cum[i])i++;const a=r.pts[i-1],b=r.pts[i],t=clamp((d-r.cum[i-1])/(r.cum[i]-r.cum[i-1]||1),0,1);let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(dir<0)ang+=180;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,ang]}
+function retarget(b,first){const p=posAt(R[b.route],b.d,b.dir);if(first){b.dx=b.fx=b.tx=p[0];b.dy=b.fy=b.ty=p[1]}else{b.fx=b.dx;b.fy=b.dy;b.tx=p[0];b.ty=p[1]}b.ang=p[2];b.t0=performance.now();b.trail=b.trail||[];b.trail.push([p[0],p[1]]);if(b.trail.length>12)b.trail.shift()}
+function frame(now){BUSES.forEach(b=>{const u=clamp((now-b.t0)/950,0,1);b.dx=b.fx+(b.tx-b.fx)*u;b.dy=b.fy+(b.ty-b.fy)*u});MAPS.forEach(m=>{if(m.host.offsetParent)m.upd()});requestAnimationFrame(frame)}
+function selectBus(id){selBus=id;renderBusPanel();if(page==='tracking')liveTracking()}
+function buildMap(host){
+ let s='<svg viewBox="0 0 800 520" role="img" aria-label="City map with live bus positions">';
+ s+='<rect x="-1500" y="-1500" width="3800" height="3520" fill="var(--map-bg)"/>';
+ s+='<path d="M-900 360 C 150 330 260 360 330 330 S 520 300 1700 340 L1700 384 C 520 349 400 354 330 376 S 150 376 -900 399Z" fill="var(--map-water)"/>';
+ s+='<rect x="520" y="40" width="150" height="90" rx="18" fill="var(--map-park)"/><rect x="40" y="385" width="120" height="90" rx="18" fill="var(--map-park)"/>';
+ for(let x=-1140;x<1900;x+=90)s+='<path d="M'+x+' -1500V2020" stroke="var(--map-road)" stroke-width="4"/>';
+ for(let y=-1150;y<1900;y+=80)s+='<path d="M-1500 '+y+'H2300" stroke="var(--map-road)" stroke-width="4"/>';
+ s+='<ellipse cx="400" cy="270" rx="360" ry="250" fill="none" stroke="var(--map-road)" stroke-width="9"/>';
+ [['OLD CITY',300,230],['CIVIL LINES',540,140],['SECTOR 21',690,290],['RIVER SARO',100,372]].forEach(t=>s+='<text x="'+t[1]+'" y="'+t[2]+'" font-size="13" font-weight="800" letter-spacing="5" fill="var(--map-text)" opacity=".28" font-family="Manrope,sans-serif">'+t[0]+'</text>');
+ s+='<g class="l-traffic">'+ZONES.map(z=>{const r=R[z.r],a=r.pts[z.a],b=r.pts[z.b];return '<path class="jam" d="M'+a[0]+' '+a[1]+'L'+b[0]+' '+b[1]+'" stroke="#ff5d73" stroke-width="18" stroke-linecap="round" opacity=".32"/>'}).join('')+'</g>';
+ s+='<g class="l-routes">'+ROUTES.map(r=>{const d='M'+r.pts.map(p=>p.join(' ')).join('L');return '<path d="'+d+'" fill="none" stroke="var(--map-bg)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path class="glow" style="--c:'+r.color+'" d="'+d+'" fill="none" stroke="'+r.color+'" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path class="flow" d="'+d+'" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>'}).join('')+'</g>';
+ const cnt={};ROUTES.forEach(r=>r.stops.forEach(k=>cnt[k]=(cnt[k]||0)+1));
+ s+='<g class="l-stops">'+Object.keys(STOPS).map(k=>{const p=STOPS[k],hub=cnt[k]>1;return '<g class="stop" data-s="'+k+'" tabindex="0" role="button" aria-label="'+esc(p.n)+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="'+(hub?9:6.5)+'" fill="var(--map-bg)" stroke="var(--ink)" stroke-width="'+(hub?3.5:2.5)+'"/>'+(hub?'<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="var(--ink)"/>':'')+'<text x="'+(p.x+13)+'" y="'+(p.y+4)+'" font-size="11" font-weight="700" fill="var(--map-text)" stroke="var(--map-bg)" stroke-width="3.5" paint-order="stroke" font-family="Manrope,sans-serif">'+esc(p.n)+'</text></g>'}).join('')+'</g>';
+ s+='<g class="l-plan"></g><g class="l-buses">'+BUSES.map(b=>'<path class="trail" data-t="'+b.id+'" fill="none" stroke="'+R[b.route].color+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>').join('')+BUSES.map(b=>{const c=R[b.route].color;return '<g class="bus" data-b="'+b.id+'" tabindex="0" role="button" aria-label="Bus '+b.id+'"><circle class="halo" r="12" fill="'+c+'"/><circle class="sel" r="19" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3" opacity="0"/><circle class="ring" r="16" fill="none" stroke-width="4"/><g class="hd"><path d="M19 0 L12 -5.5 L12 5.5Z" fill="'+c+'"/></g><circle r="12" fill="'+c+'" stroke="var(--map-bg)" stroke-width="3"/><text y="3.7" text-anchor="middle" font-size="10" font-weight="800" fill="#0a0d1a" font-family="Manrope,sans-serif">'+b.route+'</text><g class="tag" style="display:none"><rect x="18" y="-34" width="104" height="22" rx="11" fill="var(--ink)"/><text class="tt" x="70" y="-19" text-anchor="middle" font-size="11" font-weight="800" fill="var(--bg)" font-family="Manrope,sans-serif"></text></g></g>'}).join('')+'</g></svg>';
+ host.innerHTML=s;
+ const svg=$('svg',host),el={};BUSES.forEach(b=>{const g=$('[data-b="'+b.id+'"]',svg);el[b.id]={g,hd:$('.hd',g),ring:$('.ring',g),sel:$('.sel',g),tag:$('.tag',g),tt:$('.tt',g),tr:$('[data-t="'+b.id+'"]',svg),halo:$('.halo',g)}});
+ const m={host,svg,hide:new Set(),follow:false,fit:null,vb:[0,0,800,520],
+  setHide(set){m.hide=new Set(set);$$('.l-routes > path',svg).forEach((p,i)=>p.style.display=m.hide.has(ROUTES[Math.floor(i/3)].id)?'none':'')},
+  setMarkers(list){$('.l-plan',svg).innerHTML=list.map(k=>{const p=STOPS[k.s];return '<g transform="translate('+p.x+','+p.y+')"><circle r="15" fill="none" stroke="'+k.c+'" stroke-width="3" class="halo"/><path d="M0 -10V-22" stroke="'+k.c+'" stroke-width="3"/><rect x="-14" y="-50" width="28" height="28" rx="9" fill="'+k.c+'"/><text y="-31" text-anchor="middle" font-size="14" font-weight="800" fill="#0a0d1a" font-family="Manrope,sans-serif">'+k.l+'</text></g>'}).join('')},
+  upd(){BUSES.forEach(b=>{const e=el[b.id],vis=!m.hide.has(b.route),isSel=b.id===selBus;
+   e.g.setAttribute('transform','translate('+b.dx.toFixed(1)+','+b.dy.toFixed(1)+')');e.hd.setAttribute('transform','rotate('+b.ang.toFixed(0)+')');
+   e.g.style.display=vis?'':'none';e.tr.style.display=vis?'':'none';
+   const tl=(b.trail||[]).concat([[b.dx,b.dy]]);e.tr.setAttribute('d','M'+tl.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'));
+   e.sel.setAttribute('opacity',isSel?1:0);e.ring.setAttribute('stroke',occColor(b.occ));e.g.style.opacity=b.status==='breakdown'?.45:1;e.halo.style.display=b.status==='breakdown'?'none':'';
+   const w=m.watch&&m.watch.has(b.id);e.tag.style.display=(isSel||w)?'':'none';if(w){const x=etaMin(b,R[b.route].stops.indexOf(m.watchStop)),f=fmtEta(x);e.tt.textContent=b.id+' · '+(b.status==='breakdown'?'stopped':f+(f==='Due'?'':' min'))}else if(isSel){const ni=nextIdx(b);e.tt.textContent=b.id+' · '+(b.status==='breakdown'?'stopped':fmtEta(etaMin(b,ni))+(fmtEta(etaMin(b,ni))==='Due'?'':' min'))}});
+   let t=m.fit||[0,0,800,520];if(m.follow){const b=byId(selBus);t=[b.dx-230,b.dy-150,460,300]}
+   const v=m.vb;for(let i=0;i<4;i++)v[i]+=(t[i]-v[i])*.12;if(m.follow||m.fit||Math.abs(v[0])+Math.abs(v[1])+Math.abs(v[2]-800)>.5)svg.setAttribute('viewBox',v.map(x=>x.toFixed(1)).join(' '))}};
+ svg.addEventListener('click',e=>{const bg=e.target.closest('.bus'),sg=e.target.closest('.stop');if(bg)selectBus(bg.dataset.b);else if(sg){selStop=sg.dataset.s;stopSel()}});
+ svg.addEventListener('keydown',e=>{if(e.key==='Enter')e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
+ MAPS.push(m);return m;
+}
+function layerBar(host,m,legendEl){
+ const L=[['routes','Routes',1],['stops','Stops',1],['buses','Buses',1],['crowd','Crowding',0],['traffic','Traffic',1]];
+ host.innerHTML=L.map(l=>'<button class="chip'+(l[2]?' on':'')+'" data-l="'+l[0]+'" aria-pressed="'+!!l[2]+'">'+l[1]+'</button>').join('');
+ const apply=()=>{$$('.chip[data-l]',host).forEach(c=>{const k=c.dataset.l,on=c.classList.contains('on');if(k==='crowd')m.svg.classList.toggle('crowd',on);else m.svg.classList.toggle('hide-'+k,!on);c.setAttribute('aria-pressed',on)})};
+ host.onclick=e=>{const c=e.target.closest('.chip[data-l]');if(!c)return;c.classList.toggle('on');apply()};apply();
+ if(legendEl)legendEl.innerHTML='<span><i style="background:var(--good)"></i>Under 40% full</span><span><i style="background:var(--warn)"></i>40 to 75%</span><span><i style="background:var(--bad)"></i>Over 75% (Crowding layer)</span><span><i style="background:#ff5d73;opacity:.5"></i>Congestion</span>';
+}
+
+/* ---------- simulation ---------- */
+function step(){
+ tick++;
+ BUSES.forEach(b=>{
+  b.ping=0;b.lat=clamp(b.lat+rnd(-30,30),60,950);b.rssi=clamp(b.rssi+rnd(-3,3),-98,-55);b.batt=clamp(b.batt-.01,5,100);
+  if(b.lost>0){b.lost--}else if(Math.random()<.004){b.lost=6}
+  b.hist.push(b.status==='breakdown'?0:b.kmh*zoneFactor(b));if(b.hist.length>40)b.hist.shift();
+  if(b.status==='breakdown')return;
+  if(b.dwell>0){b.dwell--;return}
+  const r=R[b.route];b.prev=b.d;b.kmh=clamp(b.kmh+rnd(-1.6,1.6)+(b.delay>10?.4:0),15,34);
+  const eff=b.kmh*zoneFactor(b);b.d+=b.dir*eff*.444;
+  b.delay=clamp(b.delay+(24/eff-1)*.333,-3,18);
+  if(b.d>=r.L){b.d=r.L;b.dir=-1;b.dwell=4;b.trips++;b.delay=Math.max(b.delay-4,0)}
+  else if(b.d<=0){b.d=0;b.dir=1;b.dwell=4;b.trips++;b.delay=Math.max(b.delay-4,0)}
+  r.cum.forEach((c,i)=>{if((b.dir>0&&b.prev<c&&b.d>=c)||(b.dir<0&&b.prev>c&&b.d<=c)){b.dwell=3;b.occ=clamp(b.occ+rnd(-22,14),5,100);b.delay+=rnd(-.4,.9)}});
+  retarget(b);
+ });
+ if(tick%30===0){const b=pick(BUSES.filter(x=>x.status==='run'&&x.delay>8));if(b&&!ALERTS.some(a=>a.st!=='RESOLVED'&&a.type==='Delay'&&a.route===b.route)){addAlert({sev:'Major',type:'Delay',route:b.route,msg:'Bus '+b.id+' is running about '+Math.round(b.delay)+' minutes late.'});toast('New alert: delay on '+b.route)}}
+ pings+=BUSES.length*4;
+ liveUpdate();
+}
+let pings=1840220;
+function liveUpdate(){
+
+ MAPS.forEach(m=>m.upd());
+ if(page==='overview')liveOverview();else if(page==='tracking')liveTracking();else if(page==='fleet')renderFleet();else if(page==='ingest')liveIngest();else if(page==='routes')renderRoutes();else if(page==='public')liveRender.public();else if(page==='planner')livePlanner();
+}
+setInterval(()=>{const c=$('#clock');if(c)c.textContent=nowIST()+' IST'},1000);
+setInterval(()=>{if(live&&role)step()},1000);
+
+/* ---------- overview ---------- */
+const KH={a:[],b:[],c:[],d:[]};
+function kpis(){
+ const act=BUSES.filter(b=>b.status!=='breakdown'),ot=act.filter(b=>b.delay<=3).length,avg=act.reduce((s,b)=>s+Math.max(b.delay,0),0)/act.length,pax=Math.round(BUSES.reduce((s,b)=>s+b.occ*.5,0));
+ const items=[['a','Buses in service',act.length+' / '+BUSES.length,'4 routes, 15 stops',act.length,'#ff8a3d'],['b','On-time buses',Math.round(ot/act.length*100)+'%',ot+' of '+act.length+' within 3 min',ot/act.length*100,'#38bdf8'],['c','Average delay',avg.toFixed(1)+' min','across running buses',avg,'#a3e635'],['d','Passengers on board',pax,'of '+BUSES.length*50+' seats',pax,'#c084fc']];
+ items.forEach(k=>{KH[k[0]].push(k[4]);if(KH[k[0]].length>40)KH[k[0]].shift()});
+ $('#kpis').innerHTML=items.map(k=>'<div class="kpi" style="--kc:'+k[5]+'"><div class="l">'+k[1]+'</div><div class="v num">'+k[2]+'</div><div class="s">'+k[3]+'</div><div class="ks">'+spark(KH[k[0]],160,34,k[5])+'</div></div>').join('');
+}
+function renderBusPanel(el){
+ el=el||$('#busPanel');const b=byId(selBus);if(!el||!b)return;const r=R[b.route],ni=nextIdx(b),o=occInfo(b.occ),d=delayInfo(b.delay),tr=page==='tracking'&&el.id==='trk-bus';
+ const canAct=role==='admin'||role==='dispatcher';
+ el.innerHTML='<h2 style="margin-bottom:4px">'+esc(b.id)+' '+rtChip(b.route)+' <span class="st '+(b.status==='breakdown'?'bad':d[0])+'">'+(b.status==='breakdown'?'Breakdown':d[1])+'</span></h2><div class="small mut">'+esc(b.plate)+' · Driver '+esc(b.driver)+'</div>'+
+ '<div class="tele"><div><b class="num">'+(b.status==='breakdown'?0:Math.round(b.kmh*zoneFactor(b)))+' km/h</b><span>Speed</span></div><div><b class="num">'+(b.delay>=0?'+':'')+b.delay.toFixed(1)+' min</b><span>Vs timetable</span></div><div><b style="font-family:var(--fb)">'+esc(STOPS[r.stops[ni]].n)+'</b><span>Next stop</span></div><div><b class="num">'+(b.status==='breakdown'?'-':fmtEta(etaMin(b,ni))+' min')+'</b><span>ETA</span></div></div>'+
+ '<div class="small" style="margin-bottom:4px">Occupancy <b class="num">'+Math.round(b.occ*.5)+' of 50</b> <span class="st '+o[0]+'">'+o[1]+'</span></div><div class="meter"><i style="width:'+b.occ+'%;background:'+occColor(b.occ)+'"></i></div>'+
+ (tr?'':'<div class="small mut" style="margin:12px 0 2px">Speed, last 40 updates</div>'+spark(b.hist,280,50,r.color))+
+ '<div class="row" style="margin-top:10px">'+(canAct?'<button class="btn sm bad bp-bd">'+(b.status==='breakdown'?'Resume service':'Mark breakdown')+'</button>':'')+(tr?'<button class="btn sm bp-fo">'+(trkMap&&trkMap.follow?'Stop following':'Follow bus')+'</button>':'<button class="btn sm bp-go">Open live tracking</button>')+'</div>';
+ const bd=$('.bp-bd',el),go=$('.bp-go',el),fo=$('.bp-fo',el);if(bd)bd.onclick=()=>toggleBreak(b);if(go)go.onclick=()=>show('tracking');if(fo)fo.onclick=()=>setFollow(!trkMap.follow);
+}
+function toggleBreak(b){if(b.status==='breakdown'){b.status='run';toast(b.id+' back in service')}else{b.status='breakdown';addAlert({sev:'Critical',type:'Breakdown',route:b.route,msg:'Bus '+b.id+' reported a breakdown. Replacement being arranged.'});toast(b.id+' marked as breakdown')}renderBusPanel();liveUpdate()}
+function alertsList(el,n){const a=ALERTS.filter(x=>x.st!=='RESOLVED').slice(0,n);el.innerHTML=a.length?a.map(x=>'<div class="li"><span class="sev '+x.sev+'"></span><div><b>'+esc(x.type)+'</b> '+(x.route==='All'?'':rtChip(x.route))+' <span class="mut small">'+x.t+' · '+x.st+'</span><div class="small">'+esc(x.msg)+'</div></div></div>').join(''):'<span class="mut">No active alerts.</span>'}
+function stopSel(){const s=$('#ov-stop');if(s)s.value=selStop;if(page==='public'){$('#pb-stop').value=selStop;renderPublic()}if(page==='overview')$('#ov-board').innerHTML=boardHTML(selStop,5);if(page==='tracking')liveTracking();}
+function liveOverview(){kpis();renderBusPanel();alertsList($('#ov-alerts'),4);$('#ov-board').innerHTML=boardHTML(selStop,5);
+ const weak=BUSES.filter(b=>b.lost>0||b.rssi<-90).length;
+ $('#ov-pipe').innerHTML=[['GPS pings received',pings.toLocaleString('en-IN'),'good'],['Devices online',(BUSES.length-weak)+' / '+BUSES.length,weak?'warn':'good'],['Stream processor','4 of 4 healthy','good'],['ETA engine latency',Math.round(rnd(120,190))+' ms','good'],['Stop display boards','6 of 6 online','good']].map(x=>'<div class="li"><div style="flex:1">'+x[0]+'</div><b class="num">'+x[1]+'</b><span class="dot" style="background:var(--'+x[2]+')"></span></div>').join('');}
+function initOverview(){
+ const m=buildMap($('#map-ov'));layerBar($('#lay-ov'),m,$('#legend-ov'));stopOptions($('#ov-stop'),selStop);$('#ov-stop').onchange=e=>{selStop=e.target.value;stopSel()};
+ $('#goAlerts').onclick=e=>{e.preventDefault();show('alerts')};
+}
+
+/* ---------- tracking ---------- */
+let trkMap=null;
+function setFollow(v){trkMap.follow=v;const c=$('#trk-follow');if(c){c.classList.toggle('on',v);c.setAttribute('aria-pressed',v)}if(!v)trkMap.vb=trkMap.vb.slice();renderBusPanel($('#trk-bus'))}
+function initTracking(){
+ $('#trk-routes').innerHTML=ROUTES.map(r=>'<button class="chip on" data-r="'+r.id+'" title="'+esc(r.name)+'"><i style="background:'+r.color+'"></i>'+r.id+'</button>').join('');
+ trkMap=buildMap($('#map-tr'));layerBar($('#lay-tr'),trkMap);
+ $('#lay-tr').insertAdjacentHTML('beforeend','<button class="chip" id="trk-follow" aria-pressed="false">Follow bus</button>');
+ $('#lay-tr').addEventListener('click',e=>{if(e.target.closest('#trk-follow'))setFollow(!trkMap.follow)});
+ stopOptions($('#trk-stop'),selStop);$('#trk-stop').onchange=e=>{selStop=e.target.value;liveTracking()};
+ $('#trk-routes').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;c.classList.toggle('on');const id=c.dataset.r;if(c.classList.contains('on'))trkMap.hide.delete(id);else trkMap.hide.add(id);$$('#map-tr .l-routes > path').forEach((p,i)=>p.style.display=trkMap.hide.has(ROUTES[Math.floor(i/3)].id)?'none':'');liveTracking()};
+ $('#trk-strip').onclick=e=>{const c=e.target.closest('.bc');if(c)selectBus(c.dataset.b)};
+}
+function liveTracking(){
+ if(!trkMap)return;
+ $('#trk-stop').value=selStop;$('#trk-board').innerHTML=boardHTML(selStop,4);renderBusPanel($('#trk-bus'));
+ const vis=BUSES.filter(b=>!trkMap.hide.has(b.route)),act=vis.filter(b=>b.status!=='breakdown');
+ $('#trk-sum').innerHTML='<span><span class="dot live"></span> '+act.length+' buses live</span><span class="num">'+Math.round(act.filter(b=>b.delay<=3).length/(act.length||1)*100)+'% on time</span>';
+ const st=$('#trk-strip'),sl=st.scrollLeft;
+ st.innerHTML=vis.map(b=>{const d=delayInfo(b.delay),ni=nextIdx(b),e=fmtEta(etaMin(b,ni));return '<button class="bc glass'+(b.id===selBus?' on':'')+'" data-b="'+b.id+'" style="--rc:'+R[b.route].color+'"><div class="row" style="justify-content:space-between">'+rtChip(b.route)+'<span class="st '+(b.status==='breakdown'?'bad':d[0])+'">'+(b.status==='breakdown'?'Stopped':d[1])+'</span></div><b>'+b.id+'</b><div class="small mut">to '+esc(STOPS[R[b.route].stops[ni]].n)+'</div><div class="row" style="justify-content:space-between"><span class="eta num">'+(b.status==='breakdown'?'-':e+(e==='Due'?'':'<small> min</small>'))+'</span><span class="small mut num">'+Math.round(b.occ*.5)+'/50</span></div><div class="meter"><i style="width:'+b.occ+'%;background:'+occColor(b.occ)+'"></i></div></button>'}).join('');
+ st.scrollLeft=sl;
+}
+
+/* ---------- analytics ---------- */
+const noise=(i,k)=>Math.sin(i*12.9898+k*78.233)*.5+.5;
+function series(metric,rid,hz,week){
+ const hrs=[];for(let h=5;h<=22;h++)hrs.push(h);
+ const share=rid==='All'?1:ROUTES.find(r=>r.id===rid).base.rid/ROUTES.reduce((s,r)=>s+r.base.rid,0);
+ const peak=h=>.25+Math.exp(-Math.pow((h-9)/1.6,2))+.9*Math.exp(-Math.pow((h-18)/1.8,2))+.4*Math.exp(-Math.pow((h-13)/3,2));
+ const k=week?7:1,hzf=hz==='1'?1:hz==='7'?.97:.92;
+ return{hrs,v:hrs.map((h,i)=>{const p=peak(h),n=1+(noise(i,k)-.5)*.14;
+  if(metric==='rid')return Math.round(1000*p*share*n*hzf*(week?.93:1));
+  if(metric==='del')return +(1.2+4.6*p*n*(rid==='R2'?1.3:1)*(week?1.1:1)).toFixed(1);
+  return Math.round(clamp(20+52*p*n*(week?.95:1),8,96))})};
+}
+function lineChart(el,labels,A,B,unit,color){
+ const W=640,H=250,pl=44,pr=14,pt=14,pb=28,all=A.concat(B||[]),mx=Math.ceil(Math.max(...all)*1.1/ (Math.max(...all)>50?50:1))*(Math.max(...all)>50?50:1)||1;
+ const x=i=>pl+i/(labels.length-1)*(W-pl-pr),y=v=>pt+(1-v/mx)*(H-pt-pb);
+ let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Chart">';
+ for(let g=0;g<=4;g++){const v=mx*g/4;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+(mx>20?Math.round(v):v.toFixed(1))+'</text>'}
+ labels.forEach((l,i)=>{if(i%2===0)s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+l+':00</text>'});
+ const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
+ if(B)s+='<path d="'+path(B)+'" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>';
+ s+='<path d="'+path(A)+'L'+x(A.length-1)+' '+y(0)+'L'+x(0)+' '+y(0)+'Z" fill="'+color+'" opacity=".14"/><path d="'+path(A)+'" fill="none" stroke="'+color+'" stroke-width="2.6"/>';
+ const pk=A.indexOf(Math.max(...A));s+='<circle cx="'+x(pk)+'" cy="'+y(A[pk])+'" r="5" fill="'+color+'" stroke="var(--panel)" stroke-width="2"/><text x="'+x(pk)+'" y="'+(y(A[pk])-10)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+A[pk]+'</text>';
+ s+='<line id="cur" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--mute)" opacity="0"/></svg><div class="tip" style="display:none"></div>';
+ el.innerHTML=s;const svg=$('svg',el),tip=$('.tip',el),cur=$('#cur',el);
+ svg.onmousemove=e=>{const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*W;const i=clamp(Math.round((px-pl)/(W-pl-pr)*(labels.length-1)),0,labels.length-1);cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('opacity',.5);tip.style.display='block';tip.style.left=(x(i)/W*rc.width)+'px';tip.style.top=(y(A[i])/H*rc.height)+'px';tip.textContent=labels[i]+':00  '+A[i]+unit+(B?'  (last week '+B[i]+')':'')};
+ svg.onmouseleave=()=>{tip.style.display='none';cur.setAttribute('opacity',0)};
+}
+function routeStats(){return ROUTES.map(r=>{const bs=BUSES.filter(b=>b.route===r.id&&b.status!=='breakdown');const avgD=bs.reduce((s,b)=>s+Math.max(b.delay,0),0)/(bs.length||1);const occ=bs.reduce((s,b)=>s+b.occ,0)/(bs.length||1);return{r,trips:44+r.id.charCodeAt(1)*2+BUSES.filter(b=>b.route===r.id).reduce((s,b)=>s+b.trips,0),otp:Math.round(clamp(r.base.otp-avgD*.8+3,50,99)),delay:avgD,occ,rid:Math.round(r.base.rid*(1+(tick%7)*.002))}})}
+function renderAnalytics(){
+ const rid=$('#an-route').value,m=$('#an-metric').value,hz=$('#an-hz').value;
+ const a=series(m,rid,hz,false),b=hz==='1'?series(m,rid,hz,true):null,unit=m==='rid'?' pax':m==='del'?' min':'%';
+ $('#an-title').textContent=({rid:'Ridership, passengers per hour',del:'Average delay by hour, minutes',occ:'Average occupancy by hour, %'})[m]+(rid==='All'?'':' · '+rid);
+ lineChart($('#an-chart'),a.hrs,a.v,b?b.v:null,unit,rid==='All'?'var(--brand)':R[rid].color);
+ const st=routeStats();
+ $('#an-otp').innerHTML=st.map(x=>'<div style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span>'+rtChip(x.r.id)+' '+esc(x.r.name)+'</span><b class="num">'+x.otp+'%</b></div><div class="meter"><i style="width:'+x.otp+'%;background:'+x.r.color+'"></i></div></div>').join('')+'<div class="small mut">Share of arrivals within 3 minutes of timetable.</div>';
+ const hs=[6,8,10,12,14,16,18,20];let h='<div class="heat" style="grid-template-columns:44px repeat('+hs.length+',1fr)"><div></div>'+hs.map(x=>'<div class="mut">'+x+'h</div>').join('');
+ ROUTES.forEach((r,ri)=>{h+='<div style="color:'+r.color+';font-weight:700">'+r.id+'</div>';hs.forEach((x,i)=>{const v=series('occ',r.id,'1',false).v;const val=Math.round(clamp(v[x-5]*(1+ri*.05)*.95,5,98));h+='<div class="num" style="background:color-mix(in srgb,'+(val>75?'var(--bad)':val>50?'var(--warn)':'var(--good)')+' '+(25+val*.5)+'%,var(--panel));">'+val+'</div>'})});
+ $('#an-heat').innerHTML=h+'</div><div class="small mut" style="margin-top:8px">Average seats occupied, percent.</div>';
+ renderRouteTable();
+}
+function renderRouteTable(){
+ const q=$('#an-q').value.toLowerCase();const rows=routeStats().filter(x=>(x.r.id+x.r.name).toLowerCase().includes(q));
+ $('#an-table').innerHTML='<table><thead><tr><th>Route</th><th>Trips</th><th>On time</th><th>Delay</th><th>Load</th><th>Riders/day</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+rtChip(x.r.id)+' '+esc(x.r.name)+'</td><td class="num">'+x.trips+'</td><td class="num">'+x.otp+'%</td><td class="num">'+x.delay.toFixed(1)+' min</td><td class="num">'+Math.round(x.occ)+'%</td><td class="num">'+x.rid.toLocaleString('en-IN')+'</td></tr>').join('')+'</tbody></table>';
+}
+function initAnalytics(){
+ $('#an-route').innerHTML='<option>All</option>'+ROUTES.map(r=>'<option>'+r.id+'</option>').join('');
+ ['an-route','an-metric','an-hz'].forEach(i=>$('#'+i).onchange=renderAnalytics);$('#an-q').oninput=renderRouteTable;
+ $('#an-copy').onclick=()=>{const a=series($('#an-metric').value,$('#an-route').value,$('#an-hz').value,false);copyText('hour,value\n'+a.hrs.map((h,i)=>h+':00,'+a.v[i]).join('\n'))};
+}
+
+/* ---------- fleet ---------- */
+function renderFleet(){
+ const el=$('#fl-table');if(el.contains(document.activeElement)&&document.activeElement.tagName==='BUTTON'&&false)return;
+ const f=$('#fl-f').value;
+ const rows=BUSES.filter(b=>f==='All'||(f==='Running'&&b.status==='run'&&b.delay<=3)||(f==='Delayed'&&b.status==='run'&&b.delay>3)||(f==='Breakdown'&&b.status==='breakdown')).map(b=>{const d=delayInfo(b.delay),ni=nextIdx(b),can=role==='admin'||role==='dispatcher';
+ return '<tr><td><b>'+b.id+'</b><div class="small mut">'+esc(b.plate)+'</div></td><td>'+rtChip(b.route)+'</td><td>'+esc(b.driver)+'</td><td><span class="st '+(b.status==='breakdown'?'bad':d[0])+'">'+(b.status==='breakdown'?'Breakdown':d[1])+'</span></td><td class="num">'+(b.status==='breakdown'?0:Math.round(b.kmh*zoneFactor(b)))+' km/h</td><td style="min-width:110px"><div class="meter"><i style="width:'+b.occ+'%;background:'+occColor(b.occ)+'"></i></div><span class="small num">'+Math.round(b.occ*.5)+'/50</span></td><td class="num">'+(b.delay>=0?'+':'')+b.delay.toFixed(1)+' min</td><td>'+esc(STOPS[R[b.route].stops[ni]].n)+'</td><td class="row">'+(can?'<button class="btn sm" data-a="drv" data-id="'+b.id+'">Reassign</button><button class="btn sm bad" data-a="bd" data-id="'+b.id+'">'+(b.status==='breakdown'?'Resume':'Breakdown')+'</button>':'<span class="mut small">View only</span>')+'</td></tr>'}).join('');
+ el.innerHTML='<table><thead><tr><th>Bus</th><th>Route</th><th>Driver</th><th>Status</th><th>Speed</th><th>Load</th><th>Delay</th><th>Next stop</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function initFleet(){$('#fl-f').onchange=renderFleet;$('#fl-table').onclick=e=>{const t=e.target.closest('button');if(!t)return;const b=byId(t.dataset.id);if(t.dataset.a==='bd'){toggleBreak(b);renderFleet()}else modal('Reassign driver for '+b.id,'<div class="field"><label for="m-d">Driver</label><select id="m-d">'+DRIVERS.map(d=>'<option'+(d===b.driver?' selected':'')+'>'+d+'</option>').join('')+'</select></div>',()=>{b.driver=$('#m-d').value;toast(b.id+' assigned to '+b.driver);renderFleet()})}}
+
+/* ---------- routes ---------- */
+let selRoute='R1';
+function renderRoutes(){
+ $('#rt-tabs').innerHTML=ROUTES.map(r=>'<button class="chip'+(r.id===selRoute?' on':'')+'" data-r="'+r.id+'" style="border-color:'+r.color+'">'+r.id+' '+esc(r.name)+'</button>').join('');
+ const r=R[selRoute];$('#rt-title').innerHTML=rtChip(r.id)+' '+esc(r.name);$('#rt-tl').style.setProperty('--rc',r.color);
+ $('#rt-tl').innerHTML=r.stops.map((s,i)=>{const a=arrivals(s).filter(x=>x.b.route===r.id)[0];const km=(r.cum[i]*0.0125).toFixed(1);return '<div class="sx"><b>'+esc(STOPS[s].n)+'</b> <span class="mut small">'+km+' km from start</span><div class="small">'+(a?'Next '+a.b.id+' in <b class="num">'+fmtEta(a.eta)+(fmtEta(a.eta)==='Due'?'':' min')+'</b>':'No bus')+'</div></div>'}).join('');
+ const bs=BUSES.filter(b=>b.route===r.id),bunch=[];for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++)if(bs[i].dir===bs[j].dir&&Math.abs(bs[i].d-bs[j].d)<70&&bs[i].status==='run'&&bs[j].status==='run')bunch.push(bs[i].id+' and '+bs[j].id);
+ const st=routeStats().find(x=>x.r.id===r.id);
+ $('#rt-info').innerHTML=[['Route length',(r.L*0.0125).toFixed(1)+' km'],['Planned headway',(8+r.id.charCodeAt(1)%3*2)+' min'],['Buses assigned',bs.length],['On time',st.otp+'%'],['Average delay',st.delay.toFixed(1)+' min'],['Average load',Math.round(st.occ)+'%']].map(x=>'<div class="li"><div style="flex:1">'+x[0]+'</div><b class="num">'+x[1]+'</b></div>').join('')+(bunch.length?'<div class="banner" style="margin-top:12px;background:var(--warnbg)">Bus bunching: '+bunch.join(', ')+' are close together. Consider holding one at the next stop.</div>':'<div class="banner" style="margin-top:12px">Buses are evenly spaced.</div>');
+}
+function initRoutes(){$('#rt-tabs').onclick=e=>{const c=e.target.closest('.chip');if(c){selRoute=c.dataset.r;renderRoutes()}}}
+
+/* ---------- alerts ---------- */
+function renderAlerts(){
+ const can=role==='admin'||role==='dispatcher';
+ $('#al-table').innerHTML='<table><thead><tr><th>#</th><th>Severity</th><th>Type</th><th>Route</th><th>Message</th><th>Time</th><th>Status</th><th></th></tr></thead><tbody>'+ALERTS.map(a=>'<tr><td class="num">'+a.id+'</td><td><span class="st '+(a.sev==='Critical'?'bad':a.sev==='Major'?'warn':'mute')+'">'+a.sev+'</span></td><td>'+esc(a.type)+'</td><td>'+(a.route==='All'?'All':rtChip(a.route))+'</td><td style="min-width:220px">'+esc(a.msg)+'</td><td class="num">'+a.t+'</td><td><span class="st '+(a.st==='RESOLVED'?'good':a.st==='ISSUED'?'warn':'mute')+'">'+a.st+'</span></td><td class="row">'+(can?(a.st==='ISSUED'?'<button class="btn sm" data-i="'+a.id+'" data-n="ACKNOWLEDGED">Acknowledge</button>':'')+(a.st!=='RESOLVED'?'<button class="btn sm" data-i="'+a.id+'" data-n="RESOLVED">Resolve</button>':''):'')+'</td></tr>').join('')+'</tbody></table>';
+ badge();
+}
+function initAlerts(){
+ $('#al-rt').innerHTML='<option>All</option>'+ROUTES.map(r=>'<option>'+r.id+'</option>').join('');
+ $('#al-table').onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=ALERTS.find(x=>x.id==t.dataset.i);a.st=t.dataset.n;renderAlerts()};
+ $('#al-form').onsubmit=e=>{e.preventDefault();const rt=$('#al-rt').value;addAlert({sev:$('#al-sev').value,type:$('#al-type').value,route:rt,msg:$('#al-msg').value.trim()});const n=rt==='All'?15:R[rt].stops.length;toast('Notice sent to '+n+' stop displays and the commuter portal');$('#al-msg').value='';renderAlerts()};
+ $('#al-sos').onclick=()=>{triggerSOS()};
+}
+function triggerSOS(){const b=role==='driver'?byId('NY-103'):pick(BUSES);addAlert({sev:'Critical',type:'SOS',route:b.route,msg:'SOS pressed on bus '+b.id+' (driver '+b.driver+'). Control room has been notified. This is a test alert.'});toast('SOS test alert raised for '+b.id);if(page==='alerts')renderAlerts()}
+
+/* ---------- ingest ---------- */
+let job={p:0,run:false,n:0,jobs:[{id:'J-0412',src:'GPS trackers',rec:'1,284,310',st:'Completed'},{id:'J-0411',src:'Timetable CSV',rec:'2,940',st:'Completed'},{id:'J-0410',src:'Ticketing machines',rec:'88,120',st:'Completed'}]};
+function devState(b){return b.lost>0?['bad','No signal']:(b.rssi<-90||b.lat>700)?['warn','Weak signal']:['good','Online']}
+function liveIngest(){
+ const weak=BUSES.filter(b=>devState(b)[0]!=='good').length;
+ $('#in-infra').innerHTML=[['MQTT broker','3 nodes · '+Math.round(rnd(14,24))+' ms lag','good'],['Stream processor','4 of 4 jobs healthy','good'],['Time-series store',(38.2+tick*.001).toFixed(2)+' GB','good'],['Devices to check',weak+' of '+BUSES.length,weak?'warn':'good']].map(x=>'<div class="card"><div class="small mut">'+x[0]+'</div><div style="font-family:var(--fd);font-size:20px;font-weight:700;margin-top:4px"><span class="dot" style="background:var(--'+x[2]+')"></span> '+x[1]+'</div></div>').join('');
+ if(job.run){job.p=Math.min(100,job.p+rnd(3,7));job.n+=Math.round(rnd(900,2400));if(job.p>=100){job.run=false;job.jobs.unshift({id:'J-0'+(413+job.jobs.length-3),src:$('#in-src').value,rec:job.n.toLocaleString('en-IN'),st:'Completed'});toast('Ingestion job finished')}}
+ const s=job.p<34?0:job.p<67?1:2;
+ $('#in-stage').innerHTML=['Ingest','Validate and map-match','Compute ETA'].map((n,i)=>'<div class="'+(job.run&&s===i?'act':'')+'"><b>'+(i+1)+'. '+n+'</b><span class="small mut">'+(job.run?(s>i?'Done':s===i?'Running':'Waiting'):'Idle')+'</span></div>').join('');
+ $('#in-bar').style.width=job.p+'%';$('#in-cnt').textContent=job.run?job.n.toLocaleString('en-IN')+' records · '+Math.round(job.p)+'%':'Idle. Start a job to watch it run.';
+ $('#in-jobs').innerHTML=job.jobs.slice(0,5).map(j=>'<tr><td>'+j.id+'</td><td>'+esc(j.src)+'</td><td class="num">'+j.rec+'</td><td><span class="st good">'+j.st+'</span></td></tr>').join('');
+ const f=$('#dv-f').value;const rows=BUSES.filter(b=>f==='All'||devState(b)[1]===f).map(b=>{const d=devState(b);return '<tr><td>GPS-'+b.id.slice(3)+'</td><td>'+b.id+'</td><td class="num">'+Math.round(b.rssi)+' dBm</td><td class="num">'+Math.round(b.lat)+' ms</td><td><div class="meter"><i style="width:'+b.batt+'%;background:'+(b.batt<25?'var(--bad)':'var(--good)')+'"></i></div><span class="small num">'+Math.round(b.batt)+'%</span></td><td class="num">'+(b.lost?'12':Math.floor(tick%20))+' s ago</td><td><span class="st '+d[0]+'">'+d[1]+'</span></td></tr>'}).join('');
+ $('#dv-table').innerHTML='<table><thead><tr><th>Device</th><th>Bus</th><th>Signal</th><th>Latency</th><th>Battery</th><th>Last ping</th><th>State</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function initIngest(){$('#in-go').onclick=()=>{if(job.run)return toast('A job is already running');job.run=true;job.p=0;job.n=0;liveIngest()};$('#dv-f').onchange=liveIngest}
+
+/* ---------- reports ---------- */
+let csv='';
+function genReport(){
+ const t=$('#rp-type').value,rt=$('#rp-route').value;let head,rows;const st=routeStats().filter(x=>rt==='All'||x.r.id===rt),bs=BUSES.filter(b=>rt==='All'||b.route===rt);
+ if(t==='Route performance'||t==='Daily operations summary'){head=['Route','Trips','On time %','Avg delay (min)','Avg load %','Riders per day'];rows=st.map(x=>[x.r.id+' '+x.r.name,x.trips,x.otp,x.delay.toFixed(1),Math.round(x.occ),x.rid])}
+ else if(t==='Delay log'){head=['Bus','Route','Delay (min)','Next stop','Status'];rows=bs.map(b=>[b.id,b.route,b.delay.toFixed(1),STOPS[R[b.route].stops[nextIdx(b)]].n,b.status==='breakdown'?'Breakdown':delayInfo(b.delay)[1]])}
+ else if(t==='Crowding report'){head=['Bus','Route','Seats taken','Load %','Level'];rows=bs.map(b=>[b.id,b.route,Math.round(b.occ*.5)+'/50',Math.round(b.occ),occInfo(b.occ)[1]])}
+ else{head=['#','Severity','Type','Route','Message','Time','Status'];rows=ALERTS.filter(a=>rt==='All'||a.route===rt||a.route==='All').map(a=>[a.id,a.sev,a.type,a.route,a.msg,a.t,a.st])}
+ $('#rp-title').textContent=t+(rt==='All'?'':' · '+rt)+' · generated '+nowIST()+' IST';
+ $('#rp-out').innerHTML='<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')||'<tr><td>No records</td></tr>')+'</tbody></table>';
+ csv=[head].concat(rows).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+}
+function initReports(){$('#rp-route').innerHTML='<option>All</option>'+ROUTES.map(r=>'<option>'+r.id+'</option>').join('');$('#rp-go').onclick=genReport;$('#rp-copy').onclick=()=>{if(!csv)genReport();copyText(csv)}}
+
+/* ---------- users ---------- */
+function renderUsers(){
+ $('#us-table').innerHTML='<table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th>Actions</th></tr></thead><tbody>'+USERS.map((u,i)=>'<tr><td><b>'+esc(u.name)+'</b></td><td>'+esc(u.user)+'</td><td>'+ROLEN[u.role]+'</td><td><span class="st '+(u.status==='Active'?'good':'mute')+'">'+u.status+'</span></td><td>'+u.last+'</td><td><button class="btn sm" data-i="'+i+'">'+(u.status==='Active'?'Deactivate':'Activate')+'</button></td></tr>').join('')+'</tbody></table>';
+}
+function initUsers(){
+ $('#us-table').onclick=e=>{const t=e.target.closest('button');if(!t)return;const u=USERS[t.dataset.i];if(u.user==='admin'&&u.status==='Active')return toast('The main administrator cannot be deactivated');u.status=u.status==='Active'?'Inactive':'Active';renderUsers()};
+ $('#us-add').onclick=()=>modal('Add user','<div class="field"><label for="u-n">Full name</label><input id="u-n" required></div><div class="field"><label for="u-u">Username</label><input id="u-u" required></div><div class="field"><label for="u-p">Password</label><input id="u-p" type="password" required></div><div class="field"><label for="u-r">Role</label><select id="u-r"><option value="dispatcher">Control Room Dispatcher</option><option value="driver">Bus Driver</option><option value="planner">Route Planner</option><option value="admin">Transport Administrator</option></select></div><div class="field"><label for="u-s">Status</label><select id="u-s"><option>Active</option><option>Inactive</option></select></div>',()=>{const un=$('#u-u').value.trim();if(USERS.some(u=>u.user===un)){toast('That username is taken');return false}USERS.push({name:$('#u-n').value.trim(),user:un,pass:$('#u-p').value,role:$('#u-r').value,status:$('#u-s').value,last:'Never'});renderUsers();toast('User added')});
+}
+
+/* ---------- public ---------- */
+let favs=[];try{favs=JSON.parse(store.get('ny-favs')||'[]')}catch(e){}
+let pbMap=null,pbMarked='';
+function incomingHTML(stop){
+ const a=arrivals(stop).slice(0,8);if(!a.length)return '<span class="mut">No buses serve this stand.</span>';
+ return '<div class="small mut" style="margin-bottom:4px">'+a.length+' buses coming to <b>'+esc(STOPS[stop].n)+'</b></div>'+a.map(x=>{const b=x.b,r=R[b.route],i=r.stops.indexOf(stop),ni=nextIdx(b),away=(i-ni)*b.dir,o=occInfo(b.occ),e=fmtEta(x.eta),head=away>=0?b.dir:-b.dir,dest=STOPS[r.stops[head>0?r.stops.length-1:0]].n;
+  return '<div class="arr"><div>'+rtChip(b.route)+'</div><div><b>'+esc(b.id)+'</b> <span class="st '+o[0]+'">'+o[1]+'</span><div class="small mut">'+(away>0?away+' stop'+(away>1?'s':'')+' away':away===0?'Next stop is yours':'Turns at terminal first')+' · towards '+esc(dest)+'</div></div><div class="eta num">'+e+(e==='Due'?'':' <small>min</small>')+'</div></div>'}).join('');
+}
+function renderPublic(){
+ const stop=$('#pb-stop').value;$('#pb-board').innerHTML=incomingHTML(stop);
+ if(pbMap){pbMap.watch=new Set(arrivals(stop).slice(0,3).map(x=>x.b.id));pbMap.watchStop=stop;if(pbMarked!==stop){pbMarked=stop;pbMap.setMarkers([{s:stop,l:'S',c:'#ffb020'}])}}
+ $('#pb-fav').classList.toggle('on',favs.includes($('#pb-stop').value));
+ $('#pb-favs').innerHTML=favs.map(f=>'<button class="chip" data-s="'+f+'">'+esc(STOPS[f].n)+'</button>').join('');
+ const a=ALERTS.filter(x=>x.st!=='RESOLVED'&&x.type!=='SOS');$('#pb-notices').innerHTML=a.length?a.map(x=>'<div class="li"><span class="sev '+x.sev+'"></span><div><b>'+esc(x.type)+'</b> '+(x.route==='All'?'All routes':rtChip(x.route))+' <span class="mut small">'+x.t+'</span><div>'+esc(x.msg)+'</div></div></div>').join(''):'<span class="mut">No disruptions right now.</span>';
+}
+function planTrip(){openPlanner($('#pb-from').value,$('#pb-to').value)}
+function initPublic(){
+ ['pb-from','pb-to','pb-stop'].forEach(i=>stopOptions($('#'+i),i==='pb-to'?'NSG':i==='pb-from'?'STD':'CBS'));
+ $('#pb-stop').value=selStop;$('#pb-stop').onchange=e=>{selStop=e.target.value;renderPublic()};
+ pbMap=buildMap($('#map-pb'));layerBar($('#lay-pb'),pbMap);
+ $('#legend-pb').innerHTML=ROUTES.map(r=>'<span><i style="background:'+r.color+'"></i>'+r.id+' '+esc(r.name)+'</span>').join('')+'<span><i style="background:#ffb020"></i>S: your stand</span>';$('#pb-go').onclick=planTrip;
+ $('#pb-fav').onclick=()=>{const s=$('#pb-stop').value;favs=favs.includes(s)?favs.filter(x=>x!==s):favs.concat(s);store.set('ny-favs',JSON.stringify(favs));renderPublic()};
+ $('#pb-favs').onclick=e=>{const c=e.target.closest('.chip');if(c){$('#pb-stop').value=c.dataset.s;renderPublic()}};
+}
+const liveRender={public:()=>{renderPublic()}};
+
+/* ---------- journey planner ---------- */
+let plMap=null,plOpts=[],plSel=0,plSig='',plF=null,plT=null,trip=null;
+const XFER=2;
+function etaDir(b,i,w){const r=R[b.route],c=r.cum[i],L=r.L,d=b.d;let dist;
+ if(w>0)dist=b.dir>0?(c>=d?c-d:(L-d)+L+c):(d+c);else dist=b.dir<0?(c<=d?d-c:d+L+(L-c)):((L-d)+(L-c));
+ return dist*0.0125/Math.max(12,b.kmh*.9)*60+(b.dwell>0?.3:0)}
+function busesFor(rid,idx,w,min){const a=BUSES.filter(b=>b.route===rid&&b.status!=='breakdown').map(b=>({b,eta:etaDir(b,idx,w)})).sort((x,y)=>x.eta-y.eta);const ok=a.filter(x=>x.eta>=min);return ok.length?ok:a.map(x=>({b:x.b,eta:x.eta+R[rid].L*2*0.0125/22*60}))}
+function rideMin(rid,i,j){if(i===j)return 0;const r=R[rid];return Math.abs(r.cum[i]-r.cum[j])*0.0125/22*60+.7*(Math.abs(i-j)-1)}
+function clock(min){return new Date(Date.now()+min*60000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true})}
+const sig=o=>o.legs.map(l=>l.route+l.from+l.to).join('>');
+function mkLeg(rid,a,b,min){const r=R[rid],i=r.stops.indexOf(a),j=r.stops.indexOf(b),w=j>i?1:-1,c=busesFor(rid,i,w,min);if(!c.length)return null;return{route:rid,from:a,to:b,w,i,j,n:Math.abs(j-i),bus:c[0].b.id,wait:c[0].eta,ride:rideMin(rid,i,j),alt:c[1]?{bus:c[1].b.id,eta:c[1].eta}:null}}
+function buildJourneys(f,t){
+ const out=[];
+ ROUTES.forEach(r=>{if(r.stops.includes(f)&&r.stops.includes(t)){const l=mkLeg(r.id,f,t,0);if(l)out.push({legs:[l],total:l.wait+l.ride})}});
+ ROUTES.forEach(A=>{if(!A.stops.includes(f))return;ROUTES.forEach(B=>{if(A.id===B.id||!B.stops.includes(t))return;A.stops.forEach(x=>{if(!B.stops.includes(x)||x===f||x===t)return;const l1=mkLeg(A.id,f,x,0);if(!l1)return;const l2=mkLeg(B.id,x,t,l1.wait+l1.ride+XFER);if(l2)out.push({legs:[l1,l2],total:l2.wait+l2.ride})})})});
+ out.sort((a,b)=>a.total-b.total);const seen={};return out.filter(o=>{const k=sig(o);if(seen[k])return false;seen[k]=1;return true}).slice(0,4);
+}
+function applyPlanMap(legs){
+ const used=new Set(legs.map(l=>l.route));plMap.setHide(ROUTES.map(r=>r.id).filter(id=>!used.has(id)));
+ const mk=[{s:legs[0].from,l:'A',c:'#35e0c2'}];if(legs.length>1)mk.push({s:legs[0].to,l:'X',c:'#ffb020'});mk.push({s:legs[legs.length-1].to,l:'B',c:'#ff5d73'});plMap.setMarkers(mk);
+ let xs=[],ys=[];legs.forEach(l=>{const r=R[l.route];for(let k=Math.min(l.i,l.j);k<=Math.max(l.i,l.j);k++){xs.push(STOPS[r.stops[k]].x);ys.push(STOPS[r.stops[k]].y)}});
+ const x0=Math.min(...xs)-90,x1=Math.max(...xs)+130,y0=Math.min(...ys)-90,y1=Math.max(...ys)+60;let w=Math.max(x1-x0,320),h=Math.max(y1-y0,208);if(w/h>800/520)h=w*520/800;else w=h*800/520;
+ plMap.fit=[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h];
+}
+function fareLeg(l){const km=Math.abs(R[l.route].cum[l.i]-R[l.route].cum[l.j])*0.0125;let f=km<=2?10:Math.min(40,10+Math.ceil(km-2)*2);if($('#pl-pax').value!=='gen')f=Math.max(5,Math.ceil(f*.5));return f}
+const fareTotal=legs=>legs.reduce((s,l)=>s+fareLeg(l),0);
+const kmOf=l=>(Math.abs(R[l.route].cum[l.i]-R[l.route].cum[l.j])*0.0125).toFixed(1);
+const paxLabel=()=>$('#pl-pax').selectedOptions[0].text;
+function initPlanner(){
+ $('#pl-pax').onchange=livePlanner;
+ ['pl-from','pl-to'].forEach(i=>stopOptions($('#'+i),i==='pl-to'?'BYP':'STD'));
+ $('#pl-quick').innerHTML=[['STD','BYP'],['UNI','NSG'],['LKE','IND'],['COL','TMP']].map(q=>'<button class="chip" data-f="'+q[0]+'" data-t="'+q[1]+'">'+esc(STOPS[q[0]].n)+' to '+esc(STOPS[q[1]].n)+'</button>').join('');
+ $('#pl-quick').onclick=e=>{const c=e.target.closest('.chip');if(c){$('#pl-from').value=c.dataset.f;$('#pl-to').value=c.dataset.t;runFind()}};
+ $('#pl-go').onclick=runFind;
+ $('#pl-swap').onclick=()=>{const a=$('#pl-from').value;$('#pl-from').value=$('#pl-to').value;$('#pl-to').value=a};
+ $('#pl-opts').onclick=e=>{const b=e.target.closest('.opt');if(!b||trip)return;plSel=+b.dataset.i;plSig=sig(plOpts[plSel]);selBus=plOpts[plSel].legs[0].bus;applyPlanMap(plOpts[plSel].legs);livePlanner()};
+ $('#pl-live').onclick=e=>{const t=e.target.closest('[data-a]');if(t)tripAction(t.dataset.a)};
+ plMap=buildMap($('#map-pl'));runFind();
+}
+function openPlanner(f,t){show('planner');$('#pl-from').value=f;$('#pl-to').value=t;runFind()}
+function runFind(){
+ const f=$('#pl-from').value,t=$('#pl-to').value;if(trip){trip=null;toast('Previous live trip ended')}
+ plF=f;plT=t;plOpts=f===t?[]:buildJourneys(f,t);plSel=0;plSig=plOpts[0]?sig(plOpts[0]):'';
+ if(plOpts[0]){selBus=plOpts[0].legs[0].bus;applyPlanMap(plOpts[0].legs)}else{plMap.setHide([]);plMap.setMarkers([]);plMap.fit=null}
+ livePlanner();
+}
+function tripAction(a){
+ if(a==='start'){const o=plOpts[plSel];trip={legs:o.legs.map(l=>({route:l.route,from:l.from,to:l.to,w:l.w,i:l.i,j:l.j,n:l.n})),k:0,phase:'wait',bus:o.legs[0].bus,eta:o.legs[0].wait,key:''};applyPlanMap(trip.legs);toast('Live trip started. Board when your bus reaches the stop.')}
+ else if(a==='board'){if(trip.eta>1.5){toast('Your bus is '+Math.round(trip.eta)+' min away. Board when it reaches the stop.');return}trip.phase='ride';toast('On board '+trip.bus+'. We will tell you when to get off.')}
+ else if(a==='cancel'||a==='end'){trip=null;toast('Live trip ended');runFindKeep();return}
+ else if(a==='replan'){const L=trip.legs[trip.k];$('#pl-from').value=L.from;$('#pl-to').value=trip.legs[trip.legs.length-1].to;runFind();return}
+ livePlanner();
+}
+function runFindKeep(){plOpts=plF===plT?[]:buildJourneys(plF,plT);plSel=Math.max(0,plOpts.findIndex(o=>sig(o)===plSig));if(plOpts[plSel])applyPlanMap(plOpts[plSel].legs);livePlanner()}
+function tripTick(){
+ const L=trip.legs[trip.k];if(!L||trip.phase==='done')return;
+ if(trip.phase==='wait'){const c=busesFor(L.route,L.i,L.w,0);trip.bus=c[0].b.id;trip.eta=c[0].eta;trip.alt=c[1]||null}
+ else{const b=byId(trip.bus);const ni=nextIdx(b);let rem=(L.j-ni)*L.w;if(b.dir!==L.w)rem=-1;
+  if(rem<0){if(trip.k<trip.legs.length-1){trip.k++;trip.phase='wait';toast('Change here: board '+trip.legs[trip.k].route+' at '+STOPS[trip.legs[trip.k].from].n);applyPlanMap(trip.legs)}else{trip.phase='done';toast('You have arrived at '+STOPS[L.to].n)}return}
+  trip.rem=rem;trip.ni=ni;trip.eta=rem===0?etaMin(b,ni):etaDir(b,L.j,L.w);
+  const key=trip.k+':'+rem;if(key!==trip.key){trip.key=key;if(rem===0)toast('Get off at the next stop: '+STOPS[L.to].n)}}
+ selBus=trip.bus;
+}
+function livePlanner(){
+ if(!plMap)return;
+ if(trip)tripTick();else if(plF&&plF!==plT){const keep=buildJourneys(plF,plT);plOpts=keep;const k=keep.findIndex(o=>sig(o)===plSig);plSel=k>=0?k:0;if(plOpts[plSel])plSig=sig(plOpts[plSel])}
+ renderOptions();renderSteps();renderLive();
+}
+const chipsFor=o=>o.legs.map(l=>rtChip(l.route)).join('<span class="mut"> › </span>');
+function renderOptions(){
+ const el=$('#pl-opts');
+ if(trip){el.innerHTML='<span class="mut">Live trip in progress. End the trip to compare other journeys.</span>';return}
+ if(!plF){el.innerHTML='<span class="mut">Choose where you are and where you are going.</span>';return}
+ if(plF===plT){el.innerHTML='<span class="mut">Choose two different stops.</span>';return}
+ if(!plOpts.length){el.innerHTML='<span class="mut">No bus route connects these stops.</span>';return}
+ const fares=plOpts.map(o=>fareTotal(o.legs)),minF=Math.min(...fares),cheap=Math.max(...fares)>minF;
+ el.innerHTML=plOpts.map((o,i)=>{const l=o.legs[0],oc=occInfo(byId(l.bus).occ),ch=o.legs.length-1,fr=fares[i];
+  return '<button class="opt'+(i===plSel?' on':'')+'" data-i="'+i+'"><div class="row" style="justify-content:space-between"><span>'+chipsFor(o)+(i===0?' <span class="st good">Fastest</span>':'')+(ch===0?' <span class="st mute">No change</span>':'')+'</span><span class="tt num">'+Math.round(o.total)+' min</span></div><div class="small mut">First bus '+esc(l.bus)+(l.wait<1?' is at the stop':' in '+Math.round(l.wait)+' min')+' · arrive about '+clock(o.total)+' · '+(ch?'change at '+esc(STOPS[o.legs[0].to].n):'direct')+'</div><div class="row"><span class="st '+oc[0]+'">'+oc[1]+'</span><span class="st warn">Fare ₹'+fr+'</span>'+(cheap&&fr===minF?'<span class="st good">Cheapest</span>':'')+'</div></button>'}).join('');
+}
+function stepsHTML(legs,times,cur){
+ return legs.map((l,idx)=>{const r=R[l.route],base=times?l.wait:0;let rows='';
+  for(let k=l.i;k!==l.j+l.w;k+=l.w){rows+='<div class="sx"><b>'+esc(STOPS[r.stops[k]].n)+'</b> '+(k===l.i?'<span class="st good">Board</span>':'')+(k===l.j?'<span class="st warn">Get off</span>':'')+(times?' <span class="mut small num">'+clock(base+rideMin(l.route,l.i,k))+'</span>':'')+'</div>'}
+  const b=times?byId(l.bus):null;
+  const head='<div class="row" style="margin-bottom:4px">'+rtChip(l.route)+'<b>'+(times?'Board '+l.bus+' at '+esc(STOPS[l.from].n):'Leg '+(idx+1)+' · '+esc(STOPS[l.from].n))+'</b>'+(b?'<span class="st '+occInfo(b.occ)[0]+'">'+occInfo(b.occ)[1]+'</span>':'')+'</div>'+(times?'<div class="small mut" style="margin-bottom:6px">Arrives '+(l.wait<1?'now':'in '+Math.round(l.wait)+' min')+(l.alt?' · next '+l.alt.bus+' in '+Math.round(l.alt.eta)+' min':'')+' · '+l.n+' stop'+(l.n>1?'s':'')+', about '+Math.round(l.ride)+' min on board · fare ₹'+fareLeg(l)+' ('+kmOf(l)+' km)</div>':'');
+  let chg='';if(idx<legs.length-1){const nl=legs[idx+1];chg='<div class="chg"><b>Change at '+esc(STOPS[l.to].n)+'</b><span>Allow '+XFER+' min. New ticket on the next bus.'+(times?' Then '+rtChip(nl.route)+' '+nl.bus+' in about '+Math.round(nl.wait-(l.wait+l.ride))+' min.':'')+'</span></div>'}
+  return '<div class="leg" style="'+(cur!==undefined&&cur!==idx?'opacity:.5':'')+'">'+head+'<div class="tl" style="--rc:'+r.color+'">'+rows+'</div></div>'+chg}).join('');
+}
+const totalFare=legs=>'<div class="chg" style="background:var(--soft)"><b>Total fare ₹'+fareTotal(legs)+'</b><span>'+paxLabel()+(legs.length>1?' · '+legs.map(l=>'₹'+fareLeg(l)).join(' + '):'')+'</span></div>';
+function renderSteps(){
+ const el=$('#pl-steps');
+ if(trip){el.innerHTML=stepsHTML(trip.legs,false,trip.k)+totalFare(trip.legs);return}
+ el.innerHTML=plOpts[plSel]?stepsHTML(plOpts[plSel].legs,true)+totalFare(plOpts[plSel].legs):'<span class="mut">Your stops, times and change points appear here.</span>';
+}
+function renderLive(){
+ const el=$('#pl-live');
+ if(!trip){
+  if(!plF||plF===plT||!plOpts.length){el.innerHTML='<h2>Live trip</h2><span class="mut">Find a journey, then start a live trip to get board and get-off prompts.</span>';return}
+  const o=plOpts[plSel],l=o.legs[0];
+  el.innerHTML='<h2>Ready to go</h2><div class="lv"><div class="small mut">Selected journey</div><div class="hd1">'+chipsFor(o)+' · '+Math.round(o.total)+' min · arrive about '+clock(o.total)+'</div><div class="small">Board <b>'+esc(l.bus)+'</b> at <b>'+esc(STOPS[l.from].n)+'</b> '+(l.wait<1?'now':'in '+Math.round(l.wait)+' min')+'.</div><div class="small">Fare <b>₹'+fareTotal(o.legs)+'</b> ('+paxLabel()+')</div><div class="row" style="margin-top:12px"><button class="btn pri" data-a="start">Start live trip</button></div></div><div class="sample" style="margin-top:8px">Demo clock: one minute of ETA passes in about 3 seconds.</div>';return}
+ const L=trip.legs[trip.k],r=R[L.route],tot=trip.legs.length,b=byId(trip.bus),dest=STOPS[trip.legs[tot-1].to].n;
+ let kind='',h='',sub='',btn='',stops='';
+ const top='<div class="row" style="justify-content:space-between"><span class="small mut">LEG '+(trip.k+1)+' OF '+tot+' · to '+esc(dest)+'</span><span class="st warn">Fare ₹'+fareTotal(trip.legs)+'</span><span class="st good">Live</span></div>';
+ const nl=trip.k<tot-1?trip.legs[trip.k+1]:null;
+ if(trip.phase==='done'){kind='done';h='You have arrived at '+esc(dest);sub='Total fare ₹'+fareTotal(trip.legs)+'. Thanks for riding NagarYatra.';btn='<button class="btn pri" data-a="end">End trip</button>'}
+ else if(b.status==='breakdown'){kind='bad';h='Bus '+esc(b.id)+' has broken down';sub='Find another journey from here.';btn='<button class="btn pri" data-a="replan">Re-plan</button>'}
+ else if(trip.phase==='wait'){const oc=occInfo(b.occ);h=(trip.k?'Change here. ':'')+'Board '+rtChip(L.route)+' <b>'+esc(b.id)+'</b> at <b>'+esc(STOPS[L.from].n)+'</b>';sub=(trip.eta<1?'The bus is at the stop now.':'Arrives in <b>'+Math.round(trip.eta)+' min</b> ('+clock(trip.eta)+')')+' · <span class="st '+oc[0]+'">'+oc[1]+'</span>'+(trip.alt?'<br>Next bus '+esc(trip.alt.b.id)+' in '+Math.round(trip.alt.eta)+' min.':'')+'<br>Ticket for this leg: <b>₹'+fareLeg(L)+'</b>.';kind='wait';btn='<button class="btn pri" data-a="board">I have boarded</button>'}
+ else{
+  const nx=STOPS[r.stops[trip.ni]].n,hint=nl?(()=>{const c=busesFor(nl.route,nl.i,nl.w,trip.eta+XFER)[0];return '<br>Then change to '+rtChip(nl.route)+' <b>'+esc(c.b.id)+'</b>, arriving at '+esc(STOPS[nl.from].n)+' in about '+Math.round(c.eta)+' min.'})():'';
+  if(trip.rem===0){kind='off';h='Get off at the next stop';sub='<b>'+esc(STOPS[L.to].n)+'</b> in about '+Math.max(1,Math.round(trip.eta))+' min.'+hint}
+  else{kind='ride';h='On <b>'+esc(b.id)+'</b>. Get off at <b>'+esc(STOPS[L.to].n)+'</b>';sub='After <b>'+trip.rem+' more stop'+(trip.rem>1?'s':'')+'</b>, about '+Math.round(trip.eta)+' min. Next stop: '+esc(nx)+'.'+hint}
+  for(let k=L.i;k!==L.j+L.w;k+=L.w){const pass=(k-trip.ni)*L.w<0;stops+='<div class="stp'+(pass?' pass':'')+(k===trip.ni?' nx':'')+'" style="--rc:'+r.color+'"><i></i><span>'+esc(STOPS[r.stops[k]].n)+'</span>'+(k===trip.ni?'<span class="st mute">Bus next</span>':'')+(k===L.j?'<span class="st warn">Get off</span>':'')+'</div>'}
+ }
+ el.innerHTML='<h2>Live trip</h2><div class="lv '+kind+'">'+top+'<div class="hd1">'+h+'</div><div class="small">'+sub+'</div>'+(stops?'<div style="margin-top:10px">'+stops+'</div>':'')+'<div class="row" style="margin-top:12px">'+btn+(trip.phase==='done'?'':'<button class="btn" data-a="cancel">Cancel trip</button>')+'</div></div>';
+}
+
+/* ---------- shell ---------- */
+const inited={};
+const INIT={planner:initPlanner,overview:initOverview,tracking:initTracking,analytics:initAnalytics,fleet:initFleet,routes:initRoutes,alerts:initAlerts,ingest:initIngest,reports:initReports,users:initUsers,public:initPublic};
+const DRAW={planner:livePlanner,overview:()=>{liveOverview();stopSel()},tracking:liveTracking,analytics:renderAnalytics,fleet:renderFleet,routes:renderRoutes,alerts:renderAlerts,ingest:liveIngest,reports:()=>{},users:renderUsers,public:renderPublic};
+const SHORT={overview:'Overview',tracking:'Live',planner:'Plan',analytics:'Analytics',fleet:'Fleet',routes:'Routes',alerts:'Alerts',ingest:'Devices',reports:'Reports',users:'Users',public:'Commuter'};
+function buildNav(){
+ if(!role)return;
+ $('#nav').innerHTML=NAV.filter(n=>n.roles.includes(role)).map(n=>'<a data-p="'+n.id+'" class="'+(n.id===page?'on':'')+'" tabindex="0" role="link" title="'+esc(T(n.l))+'"><span class="ic"><svg viewBox="0 0 24 24">'+n.i+'</svg></span><span>'+T(SHORT[n.id])+'</span>'+(n.id==='alerts'?'<span class="badge" id="nav-badge"></span>':'')+'</a>').join('');
+ badge();
+}
+function show(id){
+ if(!NAV.find(n=>n.id===id).roles.includes(role))return;
+ page=id;$$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));
+ if(!inited[id]){inited[id]=1;INIT[id]()}
+ DRAW[id]();buildNav();$('main').scrollTop=0;
+}
+$('#nav').onclick=e=>{const a=e.target.closest('a');if(a)show(a.dataset.p)};
+$('#nav').onkeydown=e=>{if(e.key==='Enter'){const a=e.target.closest('a');if(a)show(a.dataset.p)}};
+function signIn(u,r,name){
+ me={name:name,user:u};role=r;$('#login').classList.add('hidden');$('#app').classList.remove('hidden');
+ $('#whoName').textContent=name;$('#whoAv').textContent=name.trim()[0].toUpperCase();$('#whoRole').textContent=ROLEN[r];$('#sosBtn').hidden=r!=='driver';
+ $('#roleBanner').textContent=ROLEMSG[r];$('#roleBanner').classList.toggle('hidden',!ROLEMSG[r]);
+ buildNav();show(r==='public'?'public':r==='driver'?'tracking':'overview');
+}
+$('#loginForm').onsubmit=e=>{e.preventDefault();const u=USERS.find(x=>x.user===$('#lu').value.trim()&&x.pass===$('#lp').value);if(!u){$('#lerr').textContent='Username or password is wrong. Use a demo account below.';return}if(u.status!=='Active'){$('#lerr').textContent='This account is inactive. Ask an administrator to activate it.';return}$('#lerr').textContent='';signIn(u.user,u.role,u.name)};
+$('#guest').onclick=()=>signIn('guest','public','Guest commuter');
+$$('.demo button').forEach(b=>b.onclick=()=>{$('#lu').value=b.dataset.u;$('#lp').value='demo123';$('#lerr').textContent=''});
+function goHome(){if(!role)return;show(role==='public'?'public':role==='driver'?'tracking':'overview')}
+function doSignOut(){trip=null;role=null;page=null;me=null;$('#app').classList.add('hidden');$('#login').classList.remove('hidden');$('#lp').value='';$('#lu').value='';$('#lerr').textContent='';$('#toasts').innerHTML='';$('#modalHost').innerHTML='';$$('.page').forEach(p=>p.classList.remove('on'))}
+const menu=$('#menu'),mb=$('#menuBtn');const closeMenu=()=>{menu.classList.add('hidden');mb.setAttribute('aria-expanded','false')};
+mb.onclick=e=>{e.stopPropagation();const o=menu.classList.toggle('hidden');mb.setAttribute('aria-expanded',!o)};
+menu.onclick=e=>{if(e.target.closest('button'))closeMenu()};document.addEventListener('click',e=>{if(!e.target.closest('.menuwrap'))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+$('#signout').onclick=doSignOut;$('#railOut').onclick=doSignOut;$('#homeBrand').onclick=goHome;$('#homeMark').onclick=goHome;
+$('#langBtn').onclick=()=>{lang=lang==='en'?'hi':'en';applyLang()};
+$('#bigBtn').onclick=()=>{document.body.classList.toggle('big');$('#bigState').textContent=document.body.classList.contains('big')?'On':'Off'};
+$('#sosBtn').onclick=triggerSOS;
+$('#themeBtn').onclick=()=>{const d=document.documentElement,cur=d.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');d.dataset.theme=cur==='dark'?'light':'dark';$('#themeState').textContent=d.dataset.theme==='dark'?'Dark':'Light'};
+/* ---------- login backdrop ---------- */
+(function(){
+ const cv=$('#lgCanvas'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1,paths=[];
+ const RT=[{c:'#38bdf8',p:[[.04,.8],[.22,.64],[.4,.68],[.56,.44],[.74,.48],[.97,.2]]},{c:'#a3e635',p:[[.06,.24],[.26,.4],[.44,.3],[.6,.56],[.78,.72],[.97,.86]]},{c:'#c084fc',p:[[.3,-.02],[.36,.3],[.52,.5],[.47,.76],[.54,1.02]]},{c:'#fb7185',p:[[-.02,.52],[.2,.5],[.42,.54],[.64,.64],[.86,.56],[1.02,.62]]}];
+ function build(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  paths=RT.map((r,ri)=>{const P=r.p.map(q=>[q[0]*W,q[1]*H]),pts=[];for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||P[i+1];for(let t=0;t<1;t+=.05){const t2=t*t,t3=t2*t;pts.push([.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)])}}pts.push(P[P.length-1]);
+   const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+   return{c:r.c,pts,cum,L:cum[cum.length-1],stops:r.p.map(q=>[q[0]*W,q[1]*H]),bus:[0,1,2].map(k=>({t:(k+.3)/3,v:(.025+ri*.004)*(k%2?-1:1)}))}})}
+ function at(p,d){let i=1;while(i<p.cum.length-1&&p.cum[i]<d)i++;const t=(d-p.cum[i-1])/(p.cum[i]-p.cum[i-1]||1);return[p.pts[i-1][0]+(p.pts[i][0]-p.pts[i-1][0])*t,p.pts[i-1][1]+(p.pts[i][1]-p.pts[i-1][1])*t]}
+ let last=performance.now();
+ function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!$('#login').classList.contains('hidden')){
+   ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(255,255,255,.07)';for(let x=20;x<W;x+=34)for(let y=20;y<H;y+=34)ctx.fillRect(x,y,1.5,1.5);
+   paths.forEach(p=>{ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();p.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=p.c;ctx.globalAlpha=.16;ctx.lineWidth=12;ctx.stroke();ctx.globalAlpha=.7;ctx.lineWidth=2.5;ctx.shadowColor=p.c;ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+    p.stops.forEach(s=>{ctx.beginPath();ctx.arc(s[0],s[1],5,0,7);ctx.fillStyle='#070a16';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#eef0ff';ctx.stroke()});
+    p.bus.forEach(b=>{b.t+=b.v*dt;if(b.t>1){b.t=1;b.v*=-1}if(b.t<0){b.t=0;b.v*=-1}const d=b.t*p.L;
+     for(let k=10;k>0;k--){const dd=clamp(d-Math.sign(b.v)*k*7,0,p.L),q=at(p,dd);ctx.beginPath();ctx.arc(q[0],q[1],3.2*(1-k/12),0,7);ctx.fillStyle=p.c;ctx.globalAlpha=.5*(1-k/11);ctx.fill()}
+     ctx.globalAlpha=1;const q=at(p,d);ctx.beginPath();ctx.arc(q[0],q[1],8,0,7);ctx.fillStyle=p.c;ctx.shadowColor=p.c;ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=2.5;ctx.strokeStyle='#070a16';ctx.stroke()})});
+  }
+  requestAnimationFrame(draw)}
+ build();addEventListener('resize',build);requestAnimationFrame(draw);
+ let eta=5;setInterval(()=>{eta=eta<=0?7:eta-1;$('#tkEta').textContent=eta<1?'Due':eta+' min';$('#tkBar').style.width=Math.round((1-eta/7)*100)+'%'},4000);
+})();
+
+// warm the simulation so the first screen is lively
+for(let i=0;i<25;i++){tick++;BUSES.forEach(b=>{const r=R[b.route];b.prev=b.d;b.d=clamp(b.d+b.dir*b.kmh*.444,0,r.L);if(b.d>=r.L)b.dir=-1;if(b.d<=0)b.dir=1;b.hist.push(b.kmh)})}
+BUSES.forEach(b=>retarget(b,true));requestAnimationFrame(frame);
+window.__ny={show,signIn,BUSES,R,tripRef:()=>trip};
+})();
+</script>
+</body>
+</html>
